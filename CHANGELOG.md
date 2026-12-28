@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Compare active tables](docs/active-tables.md) with multiple claim windows or replay delayed invalidations. Missing evidence on one key no longer hides a known error on another in the inclusion CLI. Web3j now checks both pairs of competing branches.
+
 - Verify ID conventions against request events with `--requests`. The [Centrifuge run](interop/centrifuge/README.md) separates controller pools from getter aliases. Missing request evidence withholds attribution. Claim-only inputs now reject same-vault request creation or withdrawal events.
 
 - Added a same-transaction [re-inclusion test](interop/ponder/README.md#same-transaction-different-block) and a separate [Naryo object probe](interop/naryo/README.md).

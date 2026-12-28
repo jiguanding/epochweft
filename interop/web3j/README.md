@@ -25,6 +25,6 @@ node bin/epochweft.mjs --require-ids \
   --checkpoints examples/revisit-checkpoints.json examples/revisit.json
 ```
 
-The build also writes `before.json` and `after.json` from the two [recorded Anvil receipts](../ponder/capture.json). To compare these six rows with a running indexer, follow the [Ponder replay](../ponder/README.md#compare-with-web3j). The Java task can run by itself with no Ponder installation.
+The build also writes `before.json` and `after.json` from the two [recorded Anvil receipts](../ponder/capture.json). It writes `inclusion-before.json` and `inclusion-after.json` from the [same-transaction capture](../ponder/inclusion-capture.json). To compare all twelve rows with a running indexer, follow the [Ponder replay](../ponder/README.md#compare-with-web3j). The Java task can run by itself with no Ponder installation.
 
 This compares two decoders on the same local receipts. The Java exporter is confined to local examples. It does not establish how a deployed indexer handles block reorganizations, retries or incomplete receipts. This project runs the check independently.

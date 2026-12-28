@@ -95,6 +95,6 @@ test('a single stale third row must fail even when every amount and request ID m
   await verify(capture, a.toReversed(), b.toReversed())
   assert.deepEqual(exportCredits(a).claims[2], exportCredits(b).claims[2])
   await assert.rejects(verify(capture, a, [b[0], b[1], a[2]]), /Mixed branches/)
-  await assert.rejects(verify(capture, a, [...a, ...b]), /exactly three/)
+  await assert.rejects(verify(capture, a, [...a, ...b]), /Unexpected table size/)
   await assert.rejects(verify(capture, a, [b[0], b[1], b[0]]), /DUPLICATE_CREDIT/)
 })

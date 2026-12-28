@@ -6,8 +6,8 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": { "node": ">=22.13" },
-  "exports": "./src/reconcile.mjs",
-  "bin": { "epochweft": "./bin/epochweft.mjs" },
+  "exports": { ".": "./src/reconcile.mjs", "./table": "./src/table.mjs" },
+  "bin": { "epochweft": "./bin/epochweft.mjs", "epochweft-table": "./bin/epochweft-table.mjs" },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "demo": "node bin/epochweft.mjs --require-ids --credits examples/revisit-credits.json --checkpoints examples/revisit-checkpoints.json examples/revisit.json"

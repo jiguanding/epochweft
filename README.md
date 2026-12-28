@@ -28,6 +28,8 @@ The first run reports `attributed`. The second returns exit code 1 and identifie
 }
 ```
 
+For an indexer export spanning multiple transactions, [check the full active table](docs/active-tables.md). A second mode replays out-of-order confirmations and invalidations. Both modes report missing, duplicate, stale and misattributed rows.
+
 ## Where the evidence comes from
 
 ```mermaid
@@ -122,7 +124,7 @@ For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile
 
 - [Prepare a case and read the report](docs/usage.md)
 - [Reproduce the observations with Forge](docs/evidence.md)
-- [Cross-check the examples and both branches of the order-changing replay with Web3j](interop/web3j/README.md)
+- [Cross-check the examples and all four reorg snapshots with Web3j](interop/web3j/README.md)
 - [Changes since the initial release](CHANGELOG.md)
 - [Contribute a new case](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 

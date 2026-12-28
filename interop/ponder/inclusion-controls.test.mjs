@@ -38,7 +38,7 @@ test('any one old row is rejected, even with an unchanged logical key', async ()
   }
 })
 test('retaining both sets fails on full-table size', async () => {
-  await assert.rejects(verify(capture, a, a.concat(b)), /exactly three/)
+  await assert.rejects(verify(capture, a, a.concat(b)), /Unexpected table size/)
 })
 test('an export without block identity is inconclusive', async () => {
   const child = spawnSync(
@@ -80,5 +80,20 @@ test('reject altered payloads and inconsistent transaction membership', async ()
     const x = structuredClone(capture)
     mutate(x.canonical)
     await assert.rejects(verify(x, a, b), assert.AssertionError)
+  }
+})
+
+test('a missing block hash cannot hide a stale table on the other branch', () => {
+  for (const [file, expected] of [
+    ['observations/after.json', 1],
+    ['inclusion-capture.json', 64],
+  ]) {
+    const run = spawnSync(
+      process.execPath,
+      ['inclusion-check.mjs', file, 'observations/no-block-control.json'],
+      { encoding: 'utf8', timeout: 8000 }
+    )
+    assert.equal(run.status, expected)
+    if (expected === 1) assert.match(run.stderr, /BLOCK_MISMATCH/)
   }
 })

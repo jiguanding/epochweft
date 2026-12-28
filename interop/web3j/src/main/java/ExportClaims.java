@@ -82,5 +82,8 @@ public final class ExportClaims {
         History history = JSON.fromJson(Files.readString(Path.of(args[2])), History.class);
         exportBranch(output, "before", history, history.first());
         exportBranch(output, "after", history, history.canonical());
+        History inclusion = JSON.fromJson(Files.readString(Path.of(args[3])), History.class);
+        exportBranch(output, "inclusion-before", inclusion, inclusion.first());
+        exportBranch(output, "inclusion-after", inclusion, inclusion.canonical());
     }
 }
