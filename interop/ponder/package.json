@@ -8,9 +8,12 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "node --test replay.test.mjs && node replay.mjs && tsc --noEmit",
+    "test": "node --test replay.test.mjs inclusion-controls.test.mjs && node replay.mjs && node replay.mjs --inclusion && tsc --noEmit",
     "live": "node collect.mjs",
-    "check-export": "node check-export.mjs"
+    "check-export": "node check-export.mjs",
+    "inclusion": "node replay.mjs --inclusion",
+    "live:inclusion": "node collect.mjs --inclusion",
+    "check:inclusion": "node inclusion-check.mjs"
   },
   "dependencies": {
     "hono": "4.13.28",

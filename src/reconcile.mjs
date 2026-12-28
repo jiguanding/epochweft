@@ -55,12 +55,15 @@ function checkEmissionOrder(errors, { deposits, legacy, details }) {
   }
 }
 
-function checkDetails(errors, events, debits) {
+function checkPletherViews(errors, events) {
   const { details, deposits, legacy } = events
   const beforeViews = errors.length
   compareViews(errors, 'DEPOSIT', details, deposits, ['controller', 'receiver', 'assets', 'shares'])
   compareViews(errors, 'LEGACY', details, legacy, ['controller', 'requestId', 'assets', 'shares'])
   if (errors.length === beforeViews) checkEmissionOrder(errors, events)
+}
+
+function checkDebits(errors, details, debits) {
   const claimed = new Map()
   for (const row of details) {
     claimed.set(row.requestId, (claimed.get(row.requestId) ?? 0n) + row.assets)
@@ -100,11 +103,11 @@ function checkCredits(errors, input, context, details) {
 
 // Read these balances between calls in an independent harness. Deriving them
 // from the receipt would make a coordinated swap of both ID streams invisible.
-function checkProgress(errors, input, context, positions, details) {
+function checkProgress(errors, input, context, positions, details, profile) {
   object(input, 'checkpoints')
   compareScope(errors, 'CHECKPOINT_SCOPE', context, input)
   const points = rows(input.checkpoints, 'checkpoints')
-  check(details.length >= 2, 'checkpoints require at least two async claims')
+  check(details.length >= 2, 'checkpoints require at least two detailed claims')
   check(points.length === details.length - 1, 'supply one checkpoint between each pair of claims')
   check(points.length * positions.length <= 16384, 'too many checkpoint balances')
   const remaining = new Map(positions.map(p => [p.requestId, BigInt(p.before)]))
@@ -127,7 +130,7 @@ function checkProgress(errors, input, context, positions, details) {
       seen.add(requestId)
       const observed = amount(row.claimable, 'checkpoint.claimable')
       compare(errors, 'CHECKPOINT_BALANCE', remaining.get(requestId), observed, {
-        afterClaims, requestId, asyncLogIndex: claim.logIndex
+        afterClaims, requestId, [profile === 'compact' ? 'markerLogIndex' : 'asyncLogIndex']: claim.logIndex
       })
     }
   }
@@ -137,16 +140,17 @@ function checkProgress(errors, input, context, positions, details) {
 export function reconcile(input, options = {}) {
   object(options, 'options')
   for (const key of Object.keys(options)) {
-    check(['depositOnly', 'credits', 'checkpoints'].includes(key), 'unrecognized option ' + key)
+    check(['depositOnly', 'erc7540', 'credits', 'checkpoints'].includes(key), 'unrecognized option ' + key)
   }
-  const { depositOnly = false, credits, checkpoints } = options
+  const { depositOnly = false, erc7540 = false, credits, checkpoints } = options
   check(typeof depositOnly === 'boolean', 'depositOnly must be boolean')
+  check(typeof erc7540 === 'boolean', 'erc7540 must be boolean')
   object(input, 'input')
   check(input.version === 1, 'expected version 1')
-  check(input.profile === 'deposit' || input.profile === 'plether', 'unknown profile')
+  check(['deposit', 'plether', 'compact'].includes(input.profile), 'unknown profile')
   const profile = depositOnly ? 'deposit' : input.profile
-  check(credits === undefined || profile === 'plether', 'credits require the plether profile')
-  check(checkpoints === undefined || profile === 'plether', 'checkpoints require the plether profile')
+  check(credits === undefined || profile !== 'deposit', 'credits require a detailed profile')
+  check(checkpoints === undefined || profile !== 'deposit', 'checkpoints require a detailed profile')
   const receipt = object(input.receipt, 'receipt')
   const context = scope(input, receipt)
   const debits = snapshot(input)
@@ -171,23 +175,38 @@ export function reconcile(input, options = {}) {
   let verdict = events.deposits.length > 1 && changes.length > 1 ? 'unresolved' : 'aggregate-only'
   if (profile === 'plether') {
     compare(errors, 'PLETHER_RECEIVER', context.controller, context.receiver)
-    checkDetails(errors, events, debits)
+    checkPletherViews(errors, events)
+  }
+  if (profile !== 'deposit') {
+    checkDebits(errors, events.details, debits)
     if (credits !== undefined) checkCredits(errors, credits, context, events.details)
     if (checkpoints !== undefined) {
-      checkpointsCompared = checkProgress(errors, checkpoints, context, input.positions, events.details)
+      checkpointsCompared = checkProgress(errors, checkpoints, context, input.positions, events.details, profile)
     }
     verdict = 'attributed'
+  }
+  let requestIdMode
+  if (erc7540) {
+    // Only declared requests and the selected vault's decoded IDs are evidence.
+    // A bad credit export must never be mistaken for a vault's request policy.
+    const ids = new Set(debits.keys())
+    for (const row of [...events.legacy, ...events.details]) ids.add(row.requestId)
+    requestIdMode = !ids.has('0') ? 'nonzero' : ids.size === 1 ? 'controller-aggregate' : 'mixed'
+    if (requestIdMode === 'mixed') errors.push({ code: 'ERC7540_MIXED_REQUEST_IDS' })
+    if (requestIdMode === 'controller-aggregate') verdict = 'aggregate-only'
   }
   if (errors.length) verdict = 'mismatch'
 
   return {
     verdict, profile, scope: context,
+    ...(erc7540 ? { requestIdMode } : {}),
     totals: {
       assetsDebited: String(assetsDebited), assetsReported: String(assetsReported),
       sharesReceived: String(sharesReceived), sharesReported: String(sharesReported)
     },
     counts: {
-      deposits: events.deposits.length, async: events.details.length,
+      deposits: events.deposits.length, async: profile === 'plether' ? events.details.length : 0,
+      ...(profile === 'compact' ? { markers: events.details.length } : {}),
       legacy: events.legacy.length, ignored: events.ignored
     },
     requestDebits: changes.map(([requestId, assets]) => ({ requestId, assets: String(assets) })),

@@ -28,6 +28,26 @@ The install downloads the pinned dependencies. The test starts Ponder 0.18.10 wi
 
 The [verifier](verify.mjs) checks the two intermediate balance snapshots on each branch. Its controls reject all six rows retained together, one stale third row, an export from the wrong branch, and old request IDs relabeled with the new hashes. The last case fails at exactly `0x3` and `0x7`. These are deliberate input changes. They do not indicate a Ponder defect.
 
+## Same transaction, different block
+
+The second replay uses [another recording](inclusion-capture.json). It fixes the signed transaction, parent and base fee, then changes the block timestamp. The transaction hash `0x176b3470…`, all twelve log positions and payloads, receipt and transaction roots, state root, and request sequence 474872 → 474871 → 474872 match. Block 2 changes from `0xc0194f82…` to `0x8829e25c…`.
+
+From this directory, choose the run that fits your evidence.
+
+```sh
+# Check supplied observations offline. Node built-ins only.
+node inclusion-check.mjs observations/before.json observations/after.json
+# Run after npm ci. Starts a fresh Ponder database. Also included in npm test.
+npm run inclusion
+# Run another indexer against this recording, then compare both full exports.
+node serve.mjs --inclusion
+node inclusion-check.mjs /path/to/before.json /path/to/after.json
+```
+
+Inspect `reports/inclusion-replay/result.json` after a fresh run. Expect three rows on each branch and zero old rows in the active replacement view. The same transaction and index key may be updated in place. Reusing the first export for both arguments must fail on `CREDIT_SCOPE` for `blockHash` alone (exit 1). A mixed table or all six rows fails too. Missing block identity makes inclusion inconclusive (exit 2). Preserve each original block hash. Substituting a fresh hash from an RPC lookup would defeat this control.
+
+[Report a fresh run](https://github.com/jiguanding/epochweft/issues/new?template=replay.md) with a version and the result of the stale control. A rerun of supplied JSON alone is a checker test. The [Naryo probe](../naryo/README.md) exercises an event model separately.
+
 ## Try a different indexer
 
 Run `node serve.mjs` here to expose the same read-only recording on a random loopback port. Use chain 31337, the vault address printed by the server and start block 1. Save the complete table, press Enter to replace block 2, allow the indexer to catch up, then export the table again. Press Enter to stop the server.
@@ -68,9 +88,10 @@ git clone --filter=blob:none --single-branch --branch test/ponder-claim-reorg \
   FOUNDRY_PROFILE=indexer forge test --match-contract '^IndexingStateTest$' -vv
 )
 npm run live -- "$work/plether/artifacts/epochweft"
+npm run live:inclusion -- "$work/plether/artifacts/epochweft"
 ```
 
-[The collector](collect.mjs) starts an isolated local Anvil process, snapshots block 1, mines one transaction, waits for the indexer, reverts the chain and mines the competing history. Ponder talks directly to that process. Only mock assets and local test accounts are used. Results go to `reports/live/`. Rebuilding with another compiler can change block hashes. Use the same capture for both sides of a comparison.
+[The collector](collect.mjs) starts an isolated local Anvil process, snapshots block 1, mines one transaction, waits for the indexer, reverts the chain and mines the competing history. Ponder talks directly to that process. Only mock assets and local test accounts are used. The order-changing run writes `reports/live/`. The inclusion run resubmits the original signed bytes, compares both raw RPC responses and writes `reports/inclusion-live/`. Rebuilding with another compiler can change block hashes. Use the same capture for both sides of a comparison.
 
 ## Compare with Web3j
 

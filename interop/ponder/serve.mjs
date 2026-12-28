@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { createInterface } from 'node:readline/promises'
 import { serve } from './recorded-rpc.mjs'
 
-const capture = JSON.parse(await readFile('capture.json'))
+const inclusion = process.argv[2] === '--inclusion'
+if (process.argv.length !== (inclusion ? 3 : 2)) throw new Error('Usage: node serve.mjs [--inclusion]')
+const capture = JSON.parse(await readFile(inclusion ? 'inclusion-capture.json' : 'capture.json'))
 const rpc = await serve(capture)
 const terminal = createInterface({ input: process.stdin, output: process.stdout })
 try {

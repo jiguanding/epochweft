@@ -28,6 +28,29 @@ The first run reports `attributed`. The second returns exit code 1 and identifie
 }
 ```
 
+## Where the evidence comes from
+
+```mermaid
+flowchart LR
+    A[Vault receipt] --> B[Decode selected event layout]
+    B --> C[Compare claims by log index]
+    D[Full indexer export] --> C
+    E[Block and transaction hashes] --> C
+    C --> F[Reconcile request debits]
+    G[Balances before and after] --> F
+    H[Optional reads between calls] --> F
+    F --> I[Verdict and field differences]
+```
+
+| Evidence | Origin | What it can check |
+| --- | --- | --- |
+| [Vault receipts and balances](docs/evidence.md) | Local Altitude and Plether tests | Amounts and observed request debits |
+| [Compact batch](docs/evidence.md#compact-deposit-marker) | Experimental EVM reference vector | A second way to identify a request |
+| [Ponder snapshots](interop/ponder/README.md#same-transaction-different-block) | Local indexer, two competing Anvil blocks | Whether any active row still points to the old block |
+| [Naryo event keys](interop/naryo/README.md) | Pinned Java classes instantiated locally | Whether the model preserves the block separately from the key |
+
+Independent indexer reports are welcome. [Record a fresh run](https://github.com/jiguanding/epochweft/issues/new?template=replay.md) with the software revision and both exports.
+
 ## When a request appears twice
 
 An approved operator claims 30 USDG three times. The first and third claims draw from the same request. A collector that deduplicates by request ID will lose a credit. A collector that adds both amounts into one row preserves the totals but loses a log occurrence.
@@ -51,6 +74,8 @@ Look for three claims at `0x3`, `0x7` and `0xb`, with `checkpointsCompared` equa
 
 A replacement block changes the order of the first two equal claims. The third claim keeps the same request ID, amount and log index. Its old block hash still has to disappear. [Run the Ponder replay](interop/ponder/README.md) to inspect the full table before and after the rollback, or check exports from a different indexer. A separate Web3j decoder can verify all six rows.
 
+A stricter [second replay](interop/ponder/README.md#same-transaction-different-block) keeps the transaction hash, all 12 log payloads and positions, and the final state root identical. Reusing all three old rows passes the amount and request checks. The block hash is the only conflicting field in the normalized credits.
+
 ## Where the evidence stops
 
 Run each case from the repository root. The standard projection deliberately hides the vault-specific events.
@@ -60,6 +85,9 @@ Run each case from the repository root. The standard projection deliberately hid
 | `examples/altitude.json` | `aggregate-only` | One deposit for 15 assets and 14 shares. Two requests fell by 10 and 5 assets. No per-request log identifies the split. |
 | `examples/plether.json` | `attributed` | Two explicit claim events agree with the base logs, legacy events and balance changes. Each claim is counted once. |
 | `--deposit-only examples/plether.json` | `unresolved` | Removing the ID-bearing evidence leaves two equal payments and two affected requests. |
+| `examples/compact.json` | `attributed` | Two deposits have adjacent request markers at indices 2 and 5. |
+| `--erc7540 examples/zero-id.json` | `aggregate-only` | Multiple deposits consume one controller pool. |
+| `--erc7540 examples/mixed-ids.json` | `mismatch` | The declared requests conflict with the [optional ID policy](docs/usage.md#check-the-request-id-policy). |
 | `examples/tied.json` | `unresolved` | Two different call orders in a local EVM produced the same standard events and final balances. |
 | `--credits examples/swapped-credits.json examples/plether.json` | `mismatch` | Request IDs in the supplied export disagree with the two event occurrences. |
 
@@ -79,11 +107,11 @@ node bin/epochweft.mjs --require-ids --credits examples/credits.json examples/pl
 | 2 | Totals agree, but `--require-ids` requested attribution that the input cannot establish. |
 | 64 | Invalid, unreadable or unsupported input. |
 
-For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile.mjs). The function accepts the parsed case and an optional `{ credits, checkpoints, depositOnly }` object. Its result uses strings for all token amounts and request IDs. A malformed case throws `InputError`.
+For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile.mjs). The function accepts the parsed case and an optional `{ credits, checkpoints, depositOnly, erc7540 }` object. Its result uses strings for all token amounts and request IDs. A malformed case throws `InputError`.
 
 - [Prepare a case and read the report](docs/usage.md)
 - [Reproduce the observations with Forge](docs/evidence.md)
-- [Cross-check the examples and both reorg branches with Web3j](interop/web3j/README.md)
+- [Cross-check the examples and both branches of the order-changing replay with Web3j](interop/web3j/README.md)
 - [Changes since the initial release](CHANGELOG.md)
 - [Contribute a new case](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 

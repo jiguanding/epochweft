@@ -4,7 +4,7 @@ import { createServer } from 'node:net'
 import { spawn } from 'node:child_process'
 import { writeFile, mkdir } from 'node:fs/promises'
 import { setTimeout as wait } from 'node:timers/promises'
-import { verify } from './verify.mjs'
+import { verify as verifyReorder } from './verify.mjs'
 
 export async function availablePort() {
   const server = createServer()
@@ -15,7 +15,7 @@ export async function availablePort() {
   return port
 }
 
-export async function runIndexer(endpoint, capture, replace, folder) {
+export async function runIndexer(endpoint, capture, replace, folder, verify = verifyReorder) {
   const port = await availablePort()
   const proc = spawn(
     process.execPath,
@@ -80,7 +80,7 @@ export async function runIndexer(endpoint, capture, replace, folder) {
     for (const [file, data] of Object.entries({ before, after, result })) {
       await writeFile(folder + '/' + file + '.json', JSON.stringify(data, null, 2) + '\n')
     }
-    console.log('Both branches matched. Stale rows rejected. Relabeled IDs rejected at 0x3 and 0x7.')
+    console.log('Both branches matched. Stale rows rejected.', folder)
   } catch (error) {
     console.error(log.slice(-3000))
     throw error

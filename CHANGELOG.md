@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a same-transaction [re-inclusion test](interop/ponder/README.md#same-transaction-different-block) and a separate [Naryo object probe](interop/naryo/README.md).
+- Added an opt-in `--erc7540` request ID check and a `compact` deposit profile. Existing runs keep their original verdict rules.
+
 - Added an isolated [Ponder reorg replay](interop/ponder/README.md). Inspect all rows before and after a replacement block, test another indexer's export or regenerate the blocks locally from the test vault. The optional Web3j build now decodes both branches.
 
 ## 0.2.0

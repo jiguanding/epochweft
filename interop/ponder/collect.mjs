@@ -8,8 +8,12 @@ import { runIndexer, availablePort } from './run-indexer.mjs'
 import { setTimeout as wait } from 'node:timers/promises'
 import { encodeFunctionData, parseAbi, decodeFunctionResult } from 'viem'
 
-if (process.argv.length !== 3) throw new Error('Usage: npm run live -- PATH_TO_EXPORTED_FIXTURE')
-const input = resolve(process.argv[2])
+import { verify as verifyInclusion } from './inclusion-verify.mjs'
+const inclusion = process.argv[2] === '--inclusion'
+const folder = inclusion ? 'reports/inclusion-live' : 'reports/live'
+if (process.argv.length !== (inclusion ? 4 : 3))
+  throw new Error('Usage: npm run live[:inclusion] -- PATH_TO_EXPORTED_FIXTURE')
+const input = resolve(process.argv.at(-1))
 const info = JSON.parse(await readFile(join(input, 'fixture.json')))
 const alloc = JSON.parse(await readFile(join(input, 'alloc.json')))
 const directory = await mkdtemp(join(tmpdir(), 'epochweft-genesis-'))
@@ -21,7 +25,7 @@ await writeFile(
     gasLimit: '0x1c9c380',
     difficulty: '0x0',
     timestamp: '0x' + info.timestamp.toString(16),
-    alloc
+    alloc,
   })
 )
 const port = await availablePort()
@@ -41,7 +45,7 @@ const anvil = spawn(
     '--init',
     init,
     '--hardfork',
-    'prague'
+    'prague',
   ],
   { stdio: ['ignore', 'ignore', 'pipe'] }
 )
@@ -59,7 +63,7 @@ const rpc = async (method, ...params) => {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-    signal: AbortSignal.timeout(6000)
+    signal: AbortSignal.timeout(6000),
   })
   const reply = await res.json()
   if (reply.error) throw new Error(method + ' ' + JSON.stringify(reply.error))
@@ -69,7 +73,7 @@ const abi = parseAbi([
   'function claimableDepositRequest(uint256,address) view returns (uint256)',
   'function balanceOf(address) view returns (uint256)',
   'function observations(uint256,uint256) view returns (uint256)',
-  'function replay(bool)'
+  'function replay(bool)',
 ])
 async function call(to, functionName, ...args) {
   const data = await rpc('eth_call', { to, data: encodeFunctionData({ abi, functionName, args }) }, 'latest')
@@ -81,19 +85,21 @@ const ids = [String(info.older), String(info.newer)]
 const balances = () =>
   Promise.all(ids.map((id) => call(vault, 'claimableDepositRequest', BigInt(id), holder)))
 const readBlock = (height) => rpc('eth_getBlockByNumber', height, true)
-async function observe(olderFirst) {
+async function observe(olderFirst, wire) {
   const before = await balances()
   const sharesBefore = await call(vault, 'balanceOf', holder)
   assert.deepEqual(before, ['100000000', '100000000'])
   assert.equal(sharesBefore, '0')
   const [from] = await rpc('eth_accounts')
-  await rpc('evm_setNextBlockTimestamp', info.timestamp + 2)
-  const hash = await rpc('eth_sendTransaction', {
-    from,
-    to: info.operator,
-    gas: '0x400000',
-    data: encodeFunctionData({ abi, functionName: 'replay', args: [olderFirst] })
-  })
+  await rpc('evm_setNextBlockTimestamp', info.timestamp + (wire ? 3 : 2))
+  const hash = wire
+    ? await rpc('eth_sendRawTransaction', wire)
+    : await rpc('eth_sendTransaction', {
+        from,
+        to: info.operator,
+        gas: '0x400000',
+        data: encodeFunctionData({ abi, functionName: 'replay', args: [olderFirst] }),
+      })
   const receipt = await rpc('eth_getTransactionReceipt', hash)
   assert.equal(receipt.status, '0x1')
   assert.equal(receipt.logs.length, 12)
@@ -109,7 +115,7 @@ async function observe(olderFirst) {
   }
   assert.deepEqual(intermediate, [
     olderFirst ? ['70000000', '100000000'] : ['100000000', '70000000'],
-    ['70000000', '70000000']
+    ['70000000', '70000000'],
   ])
   console.log('Local Anvil block', block.number, block.hash)
   return { block, receipt, before, intermediate, after, sharesBefore, sharesAfter }
@@ -130,21 +136,33 @@ try {
   await rpc('evm_mine')
   const parent = await readBlock('0x1')
   const snap = await rpc('evm_snapshot')
-  const first = await observe(true)
+  const first = await observe(!inclusion)
+  const wire = inclusion && (await rpc('eth_getRawTransactionByHash', first.receipt.transactionHash))
+  if (inclusion) assert.match(wire, /^0x(?:[0-9a-f]{2}){60,}$/i)
   const capture = { chainId: 31337, vault, holder, ids, genesis, parent, first }
   await runIndexer(
     endpoint,
     capture,
     async () => {
       assert.equal(await rpc('evm_revert', snap), true)
-      capture.canonical = await observe(false)
-      await rpc('evm_setNextBlockTimestamp', info.timestamp + 3)
+      // Preserve fee context across the revert as well as the original signed bytes.
+      if (inclusion) await rpc('anvil_setNextBlockBaseFeePerGas', first.block.baseFeePerGas)
+      capture.canonical = await observe(false, wire)
+      if (inclusion) {
+        assert.equal(
+          await rpc('eth_getRawTransactionByHash', capture.canonical.receipt.transactionHash),
+          wire
+        )
+        console.log('Anvil returned byte-identical signed transactions')
+      }
+      await rpc('evm_setNextBlockTimestamp', info.timestamp + (inclusion ? 4 : 3))
       await rpc('evm_mine')
       capture.tip = await readBlock('0x3')
     },
-    'reports/live'
+    folder,
+    inclusion ? verifyInclusion : undefined
   )
-  await writeFile('reports/live/capture.json', JSON.stringify(capture, null, 2) + '\n')
+  await writeFile(join(folder, 'capture.json'), JSON.stringify(capture, null, 2) + '\n')
 } finally {
   if (anvil.exitCode === null) anvil.kill('SIGTERM')
   const timer = setTimeout(() => anvil.kill('SIGKILL'), 5000)

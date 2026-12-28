@@ -79,3 +79,17 @@ The three claim events each encode assets followed by shares in the data. The Pl
 Starting from two independently seeded balances of 40, the test controller called `twice` with IDs 9 then 7 and again in a fresh VM with IDs 7 then 9. Both calls used the same receiver and 30 per request. Retaining just the transfer and deposit logs left identical payloads, balances of 10 and 10, and 60 shares delivered in either order. Index gaps correspond to omitted nonstandard logs. The case deliberately discards the differing calldata and identifier events. Inferring an order from that projection would be a guess.
 
 The independent forks and original EVM harness retain their own licenses and histories. Neither the checker nor its Node.js tests import them.
+
+## Compact deposit marker
+
+The [batch vector](https://github.com/jiguanding/vault-request-claims/blob/dd1a272a939a805f329a2e616cd8cb4a1e06ff66/vectors/wire.json) comes from the author's [experimental working paper](https://github.com/jiguanding/vault-request-claims/blob/dd1a272a939a805f329a2e616cd8cb4a1e06ff66/WORKING-PAPER.md). This second layout is a local reference implementation. It has no assigned ERC number or independent deployment claim.
+
+To reproduce it, check out that revision, install its locked dependencies and run its vector tests. Compare `batch.logs` with [compact.json](../examples/compact.json). Use all six logs, lower-case the emitter and encode each zero-based `index` as a hexadecimal `logIndex`. The wrapper uses the synthetic scope and balances of [tied.json](../examples/tied.json). Each position starts at 40 and ends at 10. The two markers identify 9 then 7. Their signature is `ClaimRequestId(uint256)`, with one indexed nonzero ID and empty data. Transfers do not count as claims.
+
+The [example export](../examples/compact-credits.json) and [swapped export](../examples/compact-swapped.json) are constructed controls. Reversing both markers and export labels can preserve the totals. The [checkpoint test](../test/request-modes.test.mjs) supplies a separate synthetic observation of 40 remaining for 7 and 10 for 9 after one call. It catches that permutation.
+
+## What the re-inclusion experiment measures
+
+The [two captures](../interop/ponder/README.md) are local Anvil histories. The same-transaction capture stores JSON-RPC transaction fields, receipts, block headers, getter readings and intermediate balances. The live collector additionally compares raw signed bytes retrieved on both branches. The replay compares the recorded fields and roots. It does not reconstruct a state trie or independently establish chain finality.
+
+[Before](../interop/ponder/observations/before.json) and [after](../interop/ponder/observations/after.json) are local Ponder table dumps. The no-block control removes block references from the rows and replaces their row IDs with transaction and index keys. A fresh Ponder replay builds a new database. The [Naryo probe](../interop/naryo/README.md) is a separate Java model exercise on the same receipts. Neither run constitutes an independent maintainer report.
