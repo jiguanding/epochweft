@@ -88,14 +88,14 @@ To reproduce it, check out that revision, install its locked dependencies and ru
 
 The [example export](../examples/compact-credits.json) and [swapped export](../examples/compact-swapped.json) are constructed controls. Reversing both markers and export labels can preserve the totals. The [checkpoint test](../test/request-modes.test.mjs) supplies a separate synthetic observation of 40 remaining for 7 and 10 for 9 after one call. It catches that permutation.
 
+The [rounded batch](../interop/rounding/README.md) exercises the same layout through a delegated operator. It reads two request balances and the receiver's share balance between calls. Its control shifts one share between two claims against the same request.
+
 ## What the re-inclusion experiment measures
 
 The [two captures](../interop/ponder/README.md) are local Anvil histories. The same-transaction capture stores JSON-RPC transaction fields, receipts, block headers, getter readings and intermediate balances. The live collector additionally compares raw signed bytes retrieved on both branches. The replay compares the recorded fields and roots. It does not reconstruct a state trie or independently establish chain finality.
 
-[Before](../interop/ponder/observations/before.json) and [after](../interop/ponder/observations/after.json) are local Ponder table dumps. The no-block control removes block references from the rows and replaces their row IDs with transaction and index keys. A fresh Ponder replay builds a new database. The [Naryo probe](../interop/naryo/README.md) is a separate Java model exercise on the same receipts. Neither run constitutes an independent maintainer report.
+[Before](../interop/ponder/observations/before.json) and [after](../interop/ponder/observations/after.json) are local Ponder table dumps. The no-block control removes block references from the rows and replaces their row IDs with transaction and index keys. A fresh Ponder replay builds a new database. The [Naryo probe](../interop/naryo/README.md) runs the original Java event model and confirmation trigger with controlled receipt lookups. Neither run constitutes an independent maintainer report.
 
 ## Centrifuge
 
 The [reproduction guide](../interop/centrifuge/README.md) covers the v3.3.0 integration deployment, two controller pools, a delegated deposit and a delegated mint. The request reader recognizes `DepositRequest(address,address,uint256,address,uint256)` and `RedeemRequest(address,address,uint256,address,uint256)` from [ERC-7540](https://eips.ethereum.org/EIPS/eip-7540#events). The indexed fields are controller, owner and ID. The data words are sender and amount. Only the deposit events in that example came from the upstream run. The mixed-ID redemption in the negative control is synthetic.
-
-The [rounded batch](../interop/rounding/README.md) exercises the same layout through a delegated operator. It reads two request balances and the receiver's share balance between calls. Its control shifts one share between two claims against the same request.

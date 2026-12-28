@@ -1,27 +1,27 @@
 # Changes
 
-## Unreleased
+## 0.3.0
 
-- Compare [all 30 orders of a five-claim batch](interop/rounding/README.md#which-intermediate-reads-distinguish-five-claims). A second count identifies the pairs of histories that become indistinguishable by balance when one observation is omitted.
+### Reconcile more than one transaction
 
-- [Replay both recordings offline](docs/replay-kit.md) or supply two indexer snapshots. The report includes file digests and every nonempty stale subset. The tests compare the original Forge log windows, selected getter returns and Centrifuge observation offsets.
+- The [active table checker](docs/active-tables.md) compares snapshots for a bounded set of transactions. A delivery mode models retries and delayed invalidations by block inclusion. An unplaceable input cannot suppress a known discrepancy in a different transaction.
+- [Replay two local reorganizations](docs/replay-kit.md) or supply your own exports. The report records file digests and tests every nonempty subset of stale rows. One recording preserves the signed transaction, log positions and final state root across distinct blocks.
+- Run the optional [Ponder replay](interop/ponder/README.md), [Web3j decoder](interop/web3j/README.md) and [Naryo confirmation probe](interop/naryo/README.md). They exercise separate parts of the workflow. See [what each check covers](docs/compatibility.md).
 
-- Decode [a local case with Web3j](interop/web3j/README.md#decode-your-own-case). The Java adapter now covers all three event layouts. Check ten detailed claims, nine standard deposit observations, four reorg views and malformed input controls.
+### Verify what each claim consumed and delivered
 
-- Validate claim and request ordering. A later request, conflicting RPC coordinates or overlapping transactions are invalid input. Different blocks without comparable heights can now yield `unresolved` with `requestEvidence.orderUnknown`. Provide both block numbers or preserve the original same-block log positions. Explicitly opted-in table windows now share the vault-wide request ID check.
+- [Check request IDs](docs/usage.md#check-the-request-id-policy) with `--erc7540` or compare observed requests using `--requests`. The [Centrifuge example](interop/centrifuge/README.md) distinguishes a controller pool from an alias accepted by its getter.
+- The compact profile reads adjacent request markers. Compare [absolute receiver balances](docs/usage.md#optional-receiver-balances) to expose payout errors that cancel within a request. Inspect [all thirty orders](interop/rounding/README.md#which-intermediate-reads-distinguish-five-claims) of a fixed five-call batch.
+- Recheck the [original Forge windows and getter excerpts](interop/forge/README.md) offline. The same source tree now contains the contract observations, control exports and comparison tools.
 
-- Optionally compare absolute receiver share balances after each claim. The [delegated rounding case](interop/rounding/README.md) shows how two payout errors can cancel within one request. Existing asset-only checkpoint files remain valid.
+### Upgrading from 0.2.0
 
-- Rebuild the [Naryo confirmation trace](interop/naryo/README.md#what-happens-when-invalidation-arrives-late) or verify the archived dispatches offline. The model probe remains available separately.
+Existing version 1 claim cases and request-only checkpoints remain supported. The core still uses Node.js built-ins. Review the following input checks before upgrading a pipeline.
 
-- [Compare active tables](docs/active-tables.md) with multiple claim windows or replay delayed invalidations. Missing evidence on one key no longer hides a known error on another in the inclusion CLI. Web3j now checks both pairs of competing branches.
-
-- Verify ID conventions against request events with `--requests`. The [Centrifuge run](interop/centrifuge/README.md) separates controller pools from getter aliases. Missing request evidence withholds attribution. Claim-only inputs now reject same-vault request creation or withdrawal events.
-
-- Added a same-transaction [re-inclusion test](interop/ponder/README.md#same-transaction-different-block) and a separate [Naryo object probe](interop/naryo/README.md).
-- Added an opt-in `--erc7540` request ID check and a `compact` deposit profile. Existing runs keep their original verdict rules.
-
-- Added an isolated [Ponder reorg replay](interop/ponder/README.md). Inspect all rows before and after a replacement block, test another indexer's export or regenerate the blocks locally from the test vault. The optional Web3j build now decodes both branches.
+- A claim-only case rejects same-vault request creation and withdrawal events. Separate those operations from the claim evidence.
+- Supplied RPC coordinates must agree. Transactions in a block must fit in log order, including those with an unknown position. An impossible history is invalid input and returns 64.
+- With `--requests`, a creation receipt must be earlier than the claim to support its ID. Include heights for different blocks. Missing order evidence can yield `unresolved`, reported separately from missing IDs. Add `--require-ids` if such cases must fail the pipeline.
+- Receiver balance observations are optional. When provided, they must cover the opening, closing and every intermediate boundary.
 
 ## 0.2.0
 

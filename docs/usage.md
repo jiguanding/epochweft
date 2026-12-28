@@ -109,7 +109,7 @@ The [example input](../examples/centrifuge-requests.json) has `version: 1`, the 
 
 ### Which creation receipts precede the claim?
 
-Within one block, transactions must occupy separate, non-interleaving log ranges. If transaction indices are available, they must agree with the order of those ranges. Across blocks, supply a `blockNumber` for both sides. Transaction indices, array order and timestamps cannot establish order across different blocks.
+Within one block, transactions must occupy separate, non-interleaving log ranges. When transaction indices are available, they must agree with log order and leave room for every unnumbered transaction. For example, a claim at transaction index zero cannot follow a creation receipt in the same block. Across blocks, supply a `blockNumber` for both sides. Transaction indices, array order and timestamps cannot establish order across different blocks.
 
 | Evidence supplied | Result |
 | --- | --- |
