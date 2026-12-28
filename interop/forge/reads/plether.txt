@@ -1,0 +1,19 @@
+Selected getter calls in recorded order from forge test -vvvv
+[PASS] test_BatchAttributionReverseEpochOrder() (gas: 1889847)
+
+    ├─ [4542] TrancheVault::claimableDepositRequest(474871 [4.748e5], 0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   └─ ← [Return] 100000000 [1e8]
+    ├─ [4542] TrancheVault::claimableDepositRequest(474872 [4.748e5], 0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   └─ ← [Return] 100000000 [1e8]
+    ├─ [3546] TrancheVault::balanceOf(0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   └─ ← [Return] 0
+    │   ├─ [2542] TrancheVault::claimableDepositRequest(474872 [4.748e5], 0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   │   └─ ← [Return] 70000000 [7e7]
+    │   ├─ [2542] TrancheVault::claimableDepositRequest(474871 [4.748e5], 0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   │   └─ ← [Return] 100000000 [1e8]
+    ├─ [2542] TrancheVault::claimableDepositRequest(474872 [4.748e5], 0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   └─ ← [Return] 70000000 [7e7]
+    ├─ [2542] TrancheVault::claimableDepositRequest(474871 [4.748e5], 0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   └─ ← [Return] 70000000 [7e7]
+    ├─ [1546] TrancheVault::balanceOf(0x00000000000000000000000000000000000A11cE) [staticcall]
+    │   └─ ← [Return] 60000000000 [6e10]

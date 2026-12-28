@@ -13,4 +13,6 @@ title: "Re-inclusion replay with "
 - Result when the original export is reused as the replacement
 - Public run log or minimal synthetic exports, if available
 
+For the recorded cases, run `node tools/check-replays.mjs --case inclusion BEFORE.json AFTER.json` or select `order`. Include the recording digest, both verdicts and any missing fields. The [offline kit](https://github.com/jiguanding/epochweft/blob/main/docs/replay-kit.md) explains the controls.
+
 Use the [same-transaction case](https://github.com/jiguanding/epochweft/tree/main/interop/ponder#same-transaction-different-block). Please omit credentials, private transactions and customer data. A partial result or a missing field is useful too.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- [Replay both recordings offline](docs/replay-kit.md) or supply two indexer snapshots. The report includes file digests and every nonempty stale subset. The tests compare the original Forge log windows, selected getter returns and Centrifuge observation offsets.
+
 - Decode [a local case with Web3j](interop/web3j/README.md#decode-your-own-case). The Java adapter now covers all three event layouts. Check ten detailed claims, nine standard deposit observations, four reorg views and malformed input controls.
 
 - Validate claim and request ordering. A later request, conflicting RPC coordinates or overlapping transactions are invalid input. Different blocks without comparable heights can now yield `unresolved` with `requestEvidence.orderUnknown`. Provide both block numbers or preserve the original same-block log positions. Explicitly opted-in table windows now share the vault-wide request ID check.

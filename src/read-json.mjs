@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { InputError } from './input.mjs'
@@ -30,7 +31,7 @@ function rejectDuplicateKeys(text) {
   }
 }
 
-export async function load(file) {
+export async function readDocument(file) {
   const handle = await open(file, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0))
   try {
     const stat = await handle.stat()
@@ -51,8 +52,13 @@ export async function load(file) {
       throw new InputError('expected UTF-8 JSON')
     }
     rejectDuplicateKeys(text)
-    return value
+    const sha256 = createHash('sha256').update(buffer.subarray(0, count)).digest('hex')
+    return { value, sha256 }
   } finally {
     await handle.close()
   }
+}
+
+export async function load(file) {
+  return (await readDocument(file)).value
 }
