@@ -30,6 +30,8 @@ The first run reports `attributed`. The second returns exit code 1 and identifie
 
 For an indexer export spanning multiple transactions, [check the full active table](docs/active-tables.md). A second mode replays out-of-order confirmations and invalidations. Both modes report missing, duplicate, stale and misattributed rows.
 
+For the [offline replay kit](docs/replay-kit.md), run `node tools/check-replays.mjs`. It checks four recorded table snapshots, then restores each possible nonempty subset of stale rows as a control. You can supply your own exports.
+
 ## Where the evidence comes from
 
 ```mermaid
