@@ -18,4 +18,16 @@ contract BatchReader {
             readings[3 * i + 2] = shares.balanceOf(receiver);
         }
     }
+
+    function observeFive(Reads vault, Reads shares, address receiver, uint256[5] calldata ids)
+        external returns (uint256[20] memory readings)
+    {
+        for (uint256 i = 0; i < ids.length; ++i) {
+            vault.claimDeposit(ids[i], 5, receiver, msg.sender);
+            readings[4 * i] = vault.claimableDepositRequest(7, msg.sender);
+            readings[4 * i + 1] = vault.claimableDepositRequest(9, msg.sender);
+            readings[4 * i + 2] = vault.claimableDepositRequest(11, msg.sender);
+            readings[4 * i + 3] = shares.balanceOf(receiver);
+        }
+    }
 }
