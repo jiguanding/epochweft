@@ -1,0 +1,40 @@
+{
+  "chainId": "31337",
+  "vault": "0x3add2a25f91d1a73785a204ac8fb006a0fc5344b",
+  "controller": "0x1111111111111111111111111111111111111111",
+  "receiver": "0x2222222222222222222222222222222222222222",
+  "blockHash": "0xe1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1",
+  "transactionHash": "0xe2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2",
+  "receiverSharesBefore": "11",
+  "receiverSharesAfter": "23",
+  "checkpoints": [
+    {
+      "afterClaims": 1,
+      "receiverShares": "14",
+      "balances": [
+        {
+          "requestId": "7",
+          "claimable": "20"
+        },
+        {
+          "requestId": "9",
+          "claimable": "15"
+        }
+      ]
+    },
+    {
+      "afterClaims": 2,
+      "receiverShares": "20",
+      "balances": [
+        {
+          "requestId": "7",
+          "claimable": "15"
+        },
+        {
+          "requestId": "9",
+          "claimable": "15"
+        }
+      ]
+    }
+  ]
+}

@@ -104,7 +104,7 @@ function checkCredits(errors, input, context, details) {
 
 // Read these balances between calls in an independent harness. Deriving them
 // from the receipt would make a coordinated swap of both ID streams invisible.
-function checkProgress(errors, input, context, positions, details, profile) {
+function checkProgress(errors, input, context, positions, details, profile, sharesReceived) {
   object(input, 'checkpoints')
   compareScope(errors, 'CHECKPOINT_SCOPE', context, input)
   const points = rows(input.checkpoints, 'checkpoints')
@@ -112,11 +112,28 @@ function checkProgress(errors, input, context, positions, details, profile) {
   check(points.length === details.length - 1, 'supply one checkpoint between each pair of claims')
   check(points.length * positions.length <= 16384, 'too many checkpoint balances')
   const remaining = new Map(positions.map(p => [p.requestId, BigInt(p.before)]))
+  // Compare absolute balances from independent reads. A pair of share errors
+  // can cancel within a single request even when every asset debit is correct.
+  const trackReceiver = input.receiverSharesBefore !== undefined || input.receiverSharesAfter !== undefined ||
+    points.some(point => point?.receiverShares !== undefined)
+  let expectedShares
+  if (trackReceiver) {
+    expectedShares = amount(input.receiverSharesBefore, 'receiverSharesBefore')
+    const after = amount(input.receiverSharesAfter, 'receiverSharesAfter')
+    compare(errors, 'RECEIVER_SHARES_AFTER', expectedShares + sharesReceived, after)
+  }
   for (const [i, point] of points.entries()) {
     const claim = details[i]
     const afterClaims = i + 1
     object(point, 'checkpoint')
     check(point.afterClaims === afterClaims, 'checkpoints must be numbered consecutively from 1')
+    if (trackReceiver) {
+      expectedShares += claim.shares
+      const observed = amount(point.receiverShares, 'checkpoint.receiverShares')
+      compare(errors, 'CHECKPOINT_RECEIVER_SHARES', expectedShares, observed, {
+        afterClaims, [profile === 'compact' ? 'markerLogIndex' : 'asyncLogIndex']: claim.logIndex
+      })
+    }
     if (remaining.has(claim.requestId)) {
       remaining.set(claim.requestId, remaining.get(claim.requestId) - claim.assets)
     }
@@ -135,7 +152,7 @@ function checkProgress(errors, input, context, positions, details, profile) {
       })
     }
   }
-  return points.length
+  return { checkpointsCompared: points.length, receiverCheckpointsCompared: trackReceiver ? points.length : 0 }
 }
 
 export function reconcile(input, options = {}) {
@@ -171,7 +188,7 @@ export function reconcile(input, options = {}) {
   compare(errors, 'TOTAL_ASSETS', assetsDebited, assetsReported)
   compare(errors, 'TOTAL_SHARES', sharesReceived, sharesReported)
 
-  let checkpointsCompared = 0
+  let progress = { checkpointsCompared: 0, receiverCheckpointsCompared: 0 }
   const changes = [...debits].filter(([, value]) => value > 0n)
   let verdict = events.deposits.length > 1 && changes.length > 1 ? 'unresolved' : 'aggregate-only'
   if (profile === 'plether') {
@@ -182,7 +199,7 @@ export function reconcile(input, options = {}) {
     checkDebits(errors, events.details, debits)
     if (credits !== undefined) checkCredits(errors, credits, context, events.details)
     if (checkpoints !== undefined) {
-      checkpointsCompared = checkProgress(errors, checkpoints, context, input.positions, events.details, profile)
+      progress = checkProgress(errors, checkpoints, context, input.positions, events.details, profile, sharesReceived)
     }
     verdict = 'attributed'
   }
@@ -219,7 +236,7 @@ export function reconcile(input, options = {}) {
     requestDebits: changes.map(([requestId, assets]) => ({ requestId, assets: String(assets) })),
     claims: verdict === 'attributed' ? events.details.map(({ logIndex, requestId, assets, shares }) =>
       ({ logIndex, requestId, assets: String(assets), shares: String(shares) })) : [],
-    creditsCompared: credits !== undefined, checkpointsCompared,
+    creditsCompared: credits !== undefined, ...progress,
     errors
   }
 }

@@ -73,6 +73,10 @@ node bin/epochweft.mjs --require-ids \
 
 Look for three claims at `0x3`, `0x7` and `0xb`, with `checkpointsCompared` equal to 2. The intermediate balances come from contract reads between calls. They can expose a shared ordering error in both streams of ID-bearing events, even when an export copies the same error. A receipt alone cannot supply those reads.
 
+## Can a correct closing balance hide a wrong payout?
+
+In the [delegated batch](interop/rounding/README.md) the receiver starts with 11 shares. Three partial claims pay 3, 6 and 3. A faulty export and its source logs could agree on 4, 6 and 2. Both sequences end at 23 and pay the same total to each request. Independent receiver reads after the first two claims distinguish them.
+
 ## Can a balance getter invent a request?
 
 In the [Centrifuge case](interop/centrifuge/README.md) all three requests carry ID zero. Alice has 100 claimable. Querying ID 97 also returns 100 for Alice. Counting both would double her balance. An operator spends 55 from Alice's pool and credits Bob. Bob's own request stays at 17.
