@@ -1,30 +1,46 @@
-# Cross-check claim rows with Web3j
+# Cross-check receipts with Web3j
 
-Run this optional check from the repository root with Node.js 22.13+, a JDK 21 or newer and Gradle 9. The first build downloads the Java dependencies from Maven Central. Gradle verifies their [recorded checksums](gradle/verification-metadata.xml). The ordinary Node tests have no Java dependency.
+Run from the repository root with Node.js 22.13+, a JDK 21 or newer and Gradle 9. The first build downloads dependencies from Maven Central. Gradle verifies their [recorded checksums](gradle/verification-metadata.xml). Use `--offline` on subsequent runs with the same cached dependencies. No blockchain node is contacted.
 
 ```sh
 gradle --no-daemon -p interop/web3j clean check
 ```
 
-Use `--offline` for subsequent runs with the same cached dependencies. Neither step contacts a blockchain node.
+[ExportClaims.java](src/main/java/ExportClaims.java) uses [Web3j](https://www.lfdecentralizedtrust.org/projects/web3j) ABI 6.2.0 to compute event topics from type declarations and decode indexed and unindexed data. It reads receipt data, the selected profile and scope. It never reads reference credits, request balances, intermediate checkpoints or the JavaScript decoder.
 
-[ExportClaims.java](src/main/java/ExportClaims.java) declares the event using [Web3j](https://www.lfdecentralizedtrust.org/projects/web3j) ABI 6.2.0. It computes the event topic from that declaration, selects logs from the fixture vault, decodes the indexed controller, receiver and request ID, and reads both amounts from the data. It copies the log index for every occurrence. The Java program does not read reference credits, checkpoints or the JavaScript decoder.
+## Decode your own case
 
-[verify.mjs](verify.mjs) compares the two original examples with the reference files, then checks them against the receipt and intermediate request balances. It exchanges the first two request IDs in memory and requires errors at exactly those two indices. The files on disk keep their original values.
-
-| Generated file under `interop/web3j/build/exports/` | Expected request IDs | Swapped rows rejected |
-| --- | --- | --- |
-| `plether.json` | 474872, 474871 | `0x3` and `0x7` |
-| `revisit.json` | 474872, 474871, 474872 | `0x3` and `0x7` |
-
-To inspect the three-claim report, run the following after the build.
+Use a trusted, local [version 1 case](../../docs/usage.md). For example, run the following commands from the repository root and consume the output only if the Gradle task succeeds.
 
 ```sh
+gradle --no-daemon -p interop/web3j decodeCase \
+  -PcaseFile="$PWD/examples/rounded.json" && \
 node bin/epochweft.mjs --require-ids \
-  --credits interop/web3j/build/exports/revisit.json \
-  --checkpoints examples/revisit-checkpoints.json examples/revisit.json
+  --credits interop/web3j/build/selected-case/rows.json \
+  --checkpoints examples/rounded-checkpoints.json examples/rounded.json
 ```
 
-The build also writes `before.json` and `after.json` from the two [recorded Anvil receipts](../ponder/capture.json). It writes `inclusion-before.json` and `inclusion-after.json` from the [same-transaction capture](../ponder/inclusion-capture.json). To compare all twelve rows with a running indexer, follow the [Ponder replay](../ponder/README.md#compare-with-web3j). The Java task can run by itself with no Ponder installation.
+Expect `attributed`, three occurrences, two request checkpoints and two receiver checkpoints. Each successful `decodeCase` run writes a new `build/selected-case/rows.json`. Do not reuse a previous output after a failed run. Check your own receipt against its own balance observations. The example checkpoints apply only to the bundled batch.
 
-This compares two decoders on the same local receipts. The Java exporter is confined to local examples. It does not establish how a deployed indexer handles block reorganizations, retries or incomplete receipts. This project runs the check independently.
+| Profile | Data exported | Occurrence index |
+| --- | --- | --- |
+| `plether` | `claims` with IDs and amounts from the detailed async event | Detailed event |
+| `compact` | `claims` with amounts from the deposit and ID from the next marker by global index | Marker |
+| `deposit` | `deposits` with amounts only | Deposit |
+
+Only the first two formats are accepted by `--credits`. The standard deposit projection deliberately omits request IDs. It cannot establish individual credits. Use the Node checker separately for claim-window restrictions, per-request debits, compatibility with legacy events, history, balances, duplicate JSON keys and final verdicts. The Java reader is a second decoder for controlled cases. Its input checks are narrower.
+
+## What the build checks
+
+[verify.mjs](verify.mjs) compares every decoded value against local examples. The Java build writes these files under `interop/web3j/build/exports/`.
+
+| Cases | Java rows | Additional check |
+| --- | ---: | --- |
+| `plether`, `revisit` | 2 + 3 | Swap the first two IDs and require discrepancies at `0x3` and `0x7`. |
+| `compact`, `rounded` | 2 + 3 | Reject the same swap at `0x2` and `0x5`. Verify the rounded receiver balances separately. |
+| `altitude`, `centrifuge`, `zero-id`, `mixed-ids`, `tied` | 1 + 2 + 2 + 2 + 2 | Check the occurrence, amounts and totals. No inferred request IDs. |
+| `before`, `after`, `inclusion-before`, `inclusion-after` | 3 per branch | Compare four active views from the [two](../ponder/capture.json) [recordings](../ponder/inclusion-capture.json). |
+
+[Reader controls](controls.mjs) reverse logs whose indices cross a hexadecimal length boundary above the safe integer range. They also compare both readers on nine deliberately invalid cases, including a foreign marker, position gap, duplicate index and conflicting transaction identity.
+
+The Java task can run without Ponder. To compare all twelve branch rows with a running indexer, follow the [Ponder replay](../ponder/README.md#compare-with-web3j). Only the running indexer tests database rollback. These local comparisons use separate implementations on the same evidence. They do not demonstrate third-party reproduction.

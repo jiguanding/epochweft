@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Decode [a local case with Web3j](interop/web3j/README.md#decode-your-own-case). The Java adapter now covers all three event layouts. Check ten detailed claims, nine standard deposit observations, four reorg views and malformed input controls.
+
 - Validate claim and request ordering. A later request, conflicting RPC coordinates or overlapping transactions are invalid input. Different blocks without comparable heights can now yield `unresolved` with `requestEvidence.orderUnknown`. Provide both block numbers or preserve the original same-block log positions. Explicitly opted-in table windows now share the vault-wide request ID check.
 
 - Optionally compare absolute receiver share balances after each claim. The [delegated rounding case](interop/rounding/README.md) shows how two payout errors can cancel within one request. Existing asset-only checkpoint files remain valid.
