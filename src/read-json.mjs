@@ -1,11 +1,37 @@
 // SPDX-License-Identifier: Apache-2.0
+import { constants } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { InputError } from './input.mjs'
 
 const limit = 4 * 1024 * 1024
 
+// JSON.parse accepts duplicate keys and silently keeps the last value. Scan
+// already-valid JSON for object member labels, decoding escaped key spellings.
+function rejectDuplicateKeys(text) {
+  const objects = []
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '{') {
+      if (objects.length >= 128) throw new InputError('too many nested JSON objects')
+      objects.push(new Set())
+    } else if (text[i] === '}') objects.pop()
+    else if (text[i] === '"') {
+      const start = i
+      while (text[++i] !== '"') {
+        if (text[i] === '\\') i++
+      }
+      let next = i + 1
+      while (next < text.length && /\s/.test(text[next])) next++
+      if (text[next] !== ':') continue
+      const key = JSON.parse(text.slice(start, i + 1))
+      const keys = objects.at(-1)
+      if (keys.has(key)) throw new InputError('duplicate JSON object key')
+      keys.add(key)
+    }
+  }
+}
+
 export async function load(file) {
-  const handle = await open(file, 'r')
+  const handle = await open(file, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0))
   try {
     const stat = await handle.stat()
     if (!stat.isFile() || stat.size > limit) throw new InputError('expected a regular file up to 4 MiB')
@@ -17,11 +43,15 @@ export async function load(file) {
       count += bytesRead
     }
     if (count !== stat.size) throw new InputError('file length changed during read')
+    let text, value
     try {
-      return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, count)))
+      text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, count))
+      value = JSON.parse(text)
     } catch {
       throw new InputError('expected UTF-8 JSON')
     }
+    rejectDuplicateKeys(text)
+    return value
   } finally {
     await handle.close()
   }

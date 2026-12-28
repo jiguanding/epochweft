@@ -1,6 +1,6 @@
 # Preparing a replay
 
-Start with [the small aggregate example](../examples/altitude.json). Choose a single successful deposit-claim transaction from a controlled test. Supply every affected request for the chosen controller. Two calls in a transaction are fine. Other actions that change those balances or move the receiver's shares make the comparison unreliable.
+Start with [the small aggregate example](../examples/altitude.json). Choose a single successful deposit-claim transaction from a controlled test. Supply every affected request for the chosen controller. Multiple claims in a single transaction are supported. Other actions that change those balances or move the receiver's shares make the comparison unreliable.
 
 ## Collect state separately from logs
 
@@ -25,7 +25,7 @@ A previous block and the end of the current block can include unrelated transact
 | `receipt` | JSON-RPC receipt object with `status` equal to `0x1`, 32-byte `transactionHash` and `blockHash`, and an array of `logs`. |
 | `receipt.logs[]` | Each log contains `address`, `logIndex`, `topics` and `data`. If transaction and block hashes are present, they must match the receipt. |
 
-Token amounts and request IDs are decimal strings in the uint256 range. Do not scale by token decimals. Keep the original block-wide hexadecimal `logIndex` values, including gaps. The CLI reads UTF-8 JSON files of at most 4 MiB each. The limits are 4,096 positions, logs and credits per array. Use unique JSON object keys. The parser follows JavaScript's last-value behavior for repeated keys.
+Token amounts and request IDs are decimal strings in the uint256 range. Do not scale by token decimals. Keep the original block-wide hexadecimal `logIndex` values, including gaps. The CLI reads UTF-8 JSON files of at most 4 MiB each. The limits are 4,096 positions, logs and credits per array. The CLI rejects duplicate keys, including different escape spellings of the same key, and more than 128 nested JSON objects. If you call `reconcile` with a parsed object, check for duplicate keys before parsing. A JavaScript object no longer retains that information.
 
 The reader checks log identities across the receipt. It rejects duplicate positions, duplicate indices, removed logs and mixed block or transaction hashes. It counts unknown topics and other emitters in `counts.ignored`. A known direct route into redemption is outside the supported window. Unrecognized events may still change balances. Verify the scope before interpreting a positive result.
 
@@ -35,12 +35,32 @@ The optional [credits file](../examples/credits.json) carries `chainId`, `blockH
 
 The checker compares receipt identities before comparing rows. It matches individual credits by log index and groups assets by request ID independently. Separate partial claims against one request stay separate. If a block is orphaned, discard its rows and supply fresh canonical evidence. This offline checker cannot decide which branch is canonical.
 
+## Checking the order against intermediate balances
+
+For a batch of at least two Plether claims, add `--checkpoints FILE` to compare the sequence with independent reads. This works with or without a credit export.
+
+```sh
+node bin/epochweft.mjs --require-ids --checkpoints examples/plether-checkpoints.json examples/plether.json
+```
+
+The [two-call file](../examples/plether-checkpoints.json) has one observation between calls. The [three-call file](../examples/revisit-checkpoints.json) has two. Use the same six scope fields as in a credits file and a `checkpoints` array.
+
+1. Read every request's claimable balance after each claim except the last. The case already contains the final balances. Ordinary transaction receipts do not include these reads. Omit this option if you cannot collect them independently.
+2. Set `afterClaims` to the number of completed claims, starting at 1 with no gaps. This is a JSON integer, independent of the log index.
+3. For each checkpoint, put one `{ requestId, claimable }` pair per entry in `positions` into `balances`. Both fields are decimal strings. Include unchanged requests. The rows may be in any order. All checkpoints together may contain at most 16,384 balances.
+
+The checker subtracts each async claim from its request's running balance. It compares the result with the observed balance at every boundary. End balances alone cannot distinguish two claim orders that debit the same amounts from each request.
+
 ## Reading a report
 
 - `requestDebits` are positive differences between the supplied balances. They describe the full transaction.
 - `claims` contains individual ID-bearing events in numeric log-index order only when the detailed checks pass.
 - `totals` compares assets debited with reported assets, and receiver share growth with reported shares.
 - `creditsCompared` records whether an external export was supplied. Without one, even an attributed result says nothing about a particular indexer.
-- `errors` includes the expected and observed values where available. `DEPOSIT_COUNT` and `LEGACY_COUNT` compare event multiplicities. Their keys contain the controller, receiver or request ID respectively, assets and shares.
+- `checkpointsCompared` gives the number of boundaries examined. Zero means there was no intermediate state evidence.
+- `DEPOSIT_COUNT` and `LEGACY_COUNT` report missing or extra event occurrences. For matching counts, `DEPOSIT_ORDER` and `LEGACY_ORDER` compare the fields in each stream in numeric log-index order. The logs need not be adjacent.
+- `EMISSION_ORDER` identifies two log indices in the wrong order. The [pinned vault](evidence.md#plether) emits `Deposit`, then `DepositSharesClaimed`, then `AsyncDepositSharesClaimed` for each completed claim. A different implementation or revision may need a different profile.
+- `CHECKPOINT_SCOPE` identifies a conflicting chain, block, transaction or address. `CHECKPOINT_BALANCE` gives the claim number, request ID, async log index, predicted balance (`expected`) and independently observed balance (`actual`). Incomplete checkpoint sets are input errors.
+- A `mismatch` suppresses individual `claims`. Inspect `errors` before using the result. See the [exit codes](../README.md#use-it-in-a-test-suite) when integrating the CLI.
 
 The base profile reports `unresolved` when multiple deposits and multiple request deltas coexist. It deliberately does not infer an assignment from values, order or the queue head. Other matching base cases get `aggregate-only`. This conservative rule makes no claim about what a full execution trace or implementation-specific knowledge could establish.

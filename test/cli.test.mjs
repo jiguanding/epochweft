@@ -72,3 +72,32 @@ test('compare the exact claim window in a successful, single-test Forge JSON rep
   tests['otherTest()'] = one
   assert.equal(check().status, 64)
 })
+
+test('checkpoints are opt-in, and explicit file options cannot overwrite one another', () => {
+  const c = 'examples/plether.json'
+  const observations = 'examples/plether-checkpoints.json'
+  const a = run('--checkpoints', observations, '--credits', 'examples/credits.json', c)
+  assert.equal(a.status, 0)
+  assert.equal(JSON.parse(a.stdout).checkpointsCompared, 1)
+  assert.equal(run('--checkpoints', observations, '--deposit-only', c).status, 64)
+  assert.equal(run('--checkpoints', observations, '--checkpoints=' + observations, c).status, 64)
+  assert.equal(run('--credits', 'examples/swapped-credits.json', '--credits', 'examples/credits.json', c).status, 64)
+})
+
+test('reject duplicate JSON keys, including escaped spellings in a nested object', async t => {
+  const { readFile } = await import('node:fs/promises')
+  const input = await readFile(new URL('../examples/plether.json', import.meta.url), 'utf8')
+  const dir = mkdtempSync(join(tmpdir(), 'epochweft-keys-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const file = join(dir, 'input.json')
+  for (const extra of ['"requestId" : "1"', '"request\\u0049d":"2"']) {
+    writeFileSync(file, input.replace('"requestId":', extra + ', "requestId":'))
+    const result = run(file)
+    assert.equal(result.status, 64)
+    assert.match(JSON.parse(result.stderr).error, /duplicate JSON/)
+  }
+  const valid = JSON.parse(input)
+  valid.extra = [{ a: '}:{"a":3}' }, { a: '"quoted"\\' }, { a: 'a:b' }]
+  writeFileSync(file, JSON.stringify(valid))
+  assert.equal(run(file).status, 0)
+})

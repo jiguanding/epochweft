@@ -1,0 +1,23 @@
+{
+  "chainId": "31337",
+  "vault": "0xd16d567549a2a2a2005aeacf7fb193851603dd70",
+  "controller": "0x00000000000000000000000000000000000a11ce",
+  "receiver": "0x00000000000000000000000000000000000a11ce",
+  "blockHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "transactionHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb01",
+  "checkpoints": [
+    {
+      "afterClaims": 1,
+      "balances": [
+        {
+          "requestId": "474871",
+          "claimable": "100000000"
+        },
+        {
+          "requestId": "474872",
+          "claimable": "70000000"
+        }
+      ]
+    }
+  ]
+}

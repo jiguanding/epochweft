@@ -21,13 +21,46 @@ function compareViews(errors, code, details, view, fields) {
       counts.set(key, count)
     }
   }
-  for (const [key, count] of counts) compare(errors, code, count.expected, count.actual, { key })
+  const initialErrors = errors.length
+  for (const [key, count] of counts) compare(errors, code + '_COUNT', count.expected, count.actual, { key })
+  if (errors.length !== initialErrors) return
+
+  // On this revision each completed claim emits one of each view. A matching
+  // multiset alone can conceal a permutation of equally sized claims.
+  for (const [i, detail] of details.entries()) {
+    const row = view[i]
+    for (const field of fields) {
+      compare(errors, code + '_ORDER', detail[field], row[field], {
+        field, asyncLogIndex: detail.logIndex, logIndex: row.logIndex
+      })
+    }
+  }
+}
+
+// TrancheVault at 5b84a82 emits these views in sequence. Ignore unrelated
+// logs and gaps, but a later claim cannot start before the preceding one ends.
+function checkEmissionOrder(errors, { deposits, legacy, details }) {
+  let previous
+  for (const [i, detail] of details.entries()) {
+    for (const event of [deposits[i], legacy[i], detail]) {
+      if (previous && BigInt(previous.logIndex) >= BigInt(event.logIndex)) {
+        errors.push({
+          code: 'EMISSION_ORDER', claim: i + 1,
+          expectedEarlier: previous.logIndex, expectedLater: event.logIndex
+        })
+        return
+      }
+      previous = event
+    }
+  }
 }
 
 function checkDetails(errors, events, debits) {
   const { details, deposits, legacy } = events
-  compareViews(errors, 'DEPOSIT_COUNT', details, deposits, ['controller', 'receiver', 'assets', 'shares'])
-  compareViews(errors, 'LEGACY_COUNT', details, legacy, ['controller', 'requestId', 'assets', 'shares'])
+  const beforeViews = errors.length
+  compareViews(errors, 'DEPOSIT', details, deposits, ['controller', 'receiver', 'assets', 'shares'])
+  compareViews(errors, 'LEGACY', details, legacy, ['controller', 'requestId', 'assets', 'shares'])
+  if (errors.length === beforeViews) checkEmissionOrder(errors, events)
   const claimed = new Map()
   for (const row of details) {
     claimed.set(row.requestId, (claimed.get(row.requestId) ?? 0n) + row.assets)
@@ -38,12 +71,16 @@ function checkDetails(errors, events, debits) {
   }
 }
 
+function compareScope(errors, code, context, input) {
+  const actual = scope(input, input)
+  for (const field of Object.keys(context)) {
+    compare(errors, code, context[field], actual[field], { field })
+  }
+}
+
 function checkCredits(errors, input, context, details) {
   const credits = object(input, 'credits')
-  const actual = scope(credits, credits)
-  for (const field of Object.keys(context)) {
-    compare(errors, 'CREDIT_SCOPE', context[field], actual[field], { field })
-  }
+  compareScope(errors, 'CREDIT_SCOPE', context, credits)
   const pending = new Map(details.map(row => [row.logIndex, row]))
   const seen = new Set()
   for (const row of rows(credits.claims, 'credits.claims')) {
@@ -61,12 +98,55 @@ function checkCredits(errors, input, context, details) {
   for (const logIndex of pending.keys()) errors.push({ code: 'MISSING_CREDIT', logIndex })
 }
 
-export function reconcile(input, { depositOnly = false, credits } = {}) {
+// Read these balances between calls in an independent harness. Deriving them
+// from the receipt would make a coordinated swap of both ID streams invisible.
+function checkProgress(errors, input, context, positions, details) {
+  object(input, 'checkpoints')
+  compareScope(errors, 'CHECKPOINT_SCOPE', context, input)
+  const points = rows(input.checkpoints, 'checkpoints')
+  check(details.length >= 2, 'checkpoints require at least two async claims')
+  check(points.length === details.length - 1, 'supply one checkpoint between each pair of claims')
+  check(points.length * positions.length <= 16384, 'too many checkpoint balances')
+  const remaining = new Map(positions.map(p => [p.requestId, BigInt(p.before)]))
+  for (const [i, point] of points.entries()) {
+    const claim = details[i]
+    const afterClaims = i + 1
+    object(point, 'checkpoint')
+    check(point.afterClaims === afterClaims, 'checkpoints must be numbered consecutively from 1')
+    if (remaining.has(claim.requestId)) {
+      remaining.set(claim.requestId, remaining.get(claim.requestId) - claim.assets)
+    }
+    const balances = rows(point.balances, 'checkpoint.balances')
+    check(balances.length === remaining.size, 'checkpoint must include every request')
+    const seen = new Set()
+    for (const row of balances) {
+      object(row, 'checkpoint balance')
+      const requestId = amount(row.requestId, 'checkpoint.requestId').toString()
+      check(remaining.has(requestId), 'unknown checkpoint request ' + requestId)
+      check(!seen.has(requestId), 'duplicate checkpoint request ' + requestId)
+      seen.add(requestId)
+      const observed = amount(row.claimable, 'checkpoint.claimable')
+      compare(errors, 'CHECKPOINT_BALANCE', remaining.get(requestId), observed, {
+        afterClaims, requestId, asyncLogIndex: claim.logIndex
+      })
+    }
+  }
+  return points.length
+}
+
+export function reconcile(input, options = {}) {
+  object(options, 'options')
+  for (const key of Object.keys(options)) {
+    check(['depositOnly', 'credits', 'checkpoints'].includes(key), 'unrecognized option ' + key)
+  }
+  const { depositOnly = false, credits, checkpoints } = options
+  check(typeof depositOnly === 'boolean', 'depositOnly must be boolean')
   object(input, 'input')
   check(input.version === 1, 'expected version 1')
   check(input.profile === 'deposit' || input.profile === 'plether', 'unknown profile')
   const profile = depositOnly ? 'deposit' : input.profile
   check(credits === undefined || profile === 'plether', 'credits require the plether profile')
+  check(checkpoints === undefined || profile === 'plether', 'checkpoints require the plether profile')
   const receipt = object(input.receipt, 'receipt')
   const context = scope(input, receipt)
   const debits = snapshot(input)
@@ -86,12 +166,16 @@ export function reconcile(input, { depositOnly = false, credits } = {}) {
   compare(errors, 'TOTAL_ASSETS', assetsDebited, assetsReported)
   compare(errors, 'TOTAL_SHARES', sharesReceived, sharesReported)
 
+  let checkpointsCompared = 0
   const changes = [...debits].filter(([, value]) => value > 0n)
   let verdict = events.deposits.length > 1 && changes.length > 1 ? 'unresolved' : 'aggregate-only'
   if (profile === 'plether') {
     compare(errors, 'PLETHER_RECEIVER', context.controller, context.receiver)
     checkDetails(errors, events, debits)
     if (credits !== undefined) checkCredits(errors, credits, context, events.details)
+    if (checkpoints !== undefined) {
+      checkpointsCompared = checkProgress(errors, checkpoints, context, input.positions, events.details)
+    }
     verdict = 'attributed'
   }
   if (errors.length) verdict = 'mismatch'
@@ -109,7 +193,7 @@ export function reconcile(input, { depositOnly = false, credits } = {}) {
     requestDebits: changes.map(([requestId, assets]) => ({ requestId, assets: String(assets) })),
     claims: verdict === 'attributed' ? events.details.map(({ logIndex, requestId, assets, shares }) =>
       ({ logIndex, requestId, assets: String(assets), shares: String(shares) })) : [],
-    creditsCompared: credits !== undefined,
+    creditsCompared: credits !== undefined, checkpointsCompared,
     errors
   }
 }

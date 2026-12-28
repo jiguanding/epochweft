@@ -55,6 +55,11 @@ export function readReceipt(receipt, scope, profile) {
     else if (profile === 'plether' && kind === LEGACY) events.legacy.push(decode(log, topics, logIndex))
     else events.ignored++
   }
-  events.details.sort((a, b) => BigInt(a.logIndex) < BigInt(b.logIndex) ? -1 : 1)
+  // Each projection is an independent stream. A provider may reorder the array.
+  if (profile === 'plether') {
+    for (const stream of [events.deposits, events.legacy, events.details]) {
+      stream.sort((a, b) => BigInt(a.logIndex) < BigInt(b.logIndex) ? -1 : 1)
+    }
+  }
   return events
 }

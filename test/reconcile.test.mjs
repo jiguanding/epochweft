@@ -86,12 +86,23 @@ test('intervening unrelated logs and gaps do not imply a new claim', () => {
   const other = structuredClone(c.receipt.logs[3])
   other.address = '0x' + 'd'.repeat(40)
   other.logIndex = '0x3'
-  c.receipt.logs[3].logIndex = '0x10'
+  for (const [i, log] of c.receipt.logs.entries()) {
+    if (i >= 3) log.logIndex = '0x' + (i + 12).toString(16)
+  }
   c.receipt.logs.push(other)
   const r = reconcile(c)
   assert.equal(r.verdict, 'attributed')
-  assert.deepEqual(r.claims.map(e => e.logIndex), ['0x7', '0x10'])
+  assert.deepEqual(r.claims.map(e => e.logIndex), ['0xf', '0x13'])
   assert.equal(r.counts.ignored, 3)
+})
+
+test('moving an async ID past the next claim conflicts with legacy order', () => {
+  const c = batch()
+  c.receipt.logs[3].logIndex = '0x10'
+  const r = reconcile(c)
+  assert.equal(r.verdict, 'mismatch')
+  assert.deepEqual(codes(r), ['LEGACY_ORDER', 'LEGACY_ORDER'])
+  assert.deepEqual(r.errors.map(e => [e.asyncLogIndex, e.logIndex]), [['0x7', '0x2'], ['0x10', '0x6']])
 })
 
 test('independent state catches internally consistent events debiting the wrong request', () => {
