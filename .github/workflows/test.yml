@@ -45,3 +45,6 @@ jobs:
           node interop/naryo/probe.mjs --trigger > "$RUNNER_TEMP/dispatches.tsv"
           diff -u interop/naryo/dispatches.tsv "$RUNNER_TEMP/dispatches.tsv"
           node interop/naryo/replay.mjs
+      - name: Observe delegated partial claims and receiver balances in an EthereumJS VM
+        if: matrix.node == '24'
+        run: bash interop/rounding/replay.sh

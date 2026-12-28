@@ -51,6 +51,16 @@ The [two-call file](../examples/plether-checkpoints.json) has one observation be
 
 The checker subtracts each detailed claim from its request's running balance. It compares the result with the observed balance at every boundary. End balances alone cannot distinguish two claim orders that debit the same amounts from each request.
 
+### Optional receiver balances
+
+The [rounded batch](../interop/rounding/README.md) adds an independent check on shares credited at each boundary. Use absolute decimal token balances in the [checkpoint file](../examples/rounded-checkpoints.json).
+
+- Set `receiverSharesBefore` and `receiverSharesAfter` on the checkpoint file. Their difference must equal the case's `sharesReceived`.
+- Set `receiverShares` on **each** intermediate point. Obtain it from a separate read of the receiving account at that boundary. Exclude unrelated transfers, rebases and other movements.
+- Supply all of these fields together or omit all of them. A partial series is invalid input. Old asset-only checkpoint files continue to work.
+
+The reader adds the reported share amounts through each boundary to the starting balance and compares it to the observed balance. A conflicting intermediate read reports `CHECKPOINT_RECEIVER_SHARES`. A conflicting final balance reports `RECEIVER_SHARES_AFTER`. The report counts the intermediate comparisons in `receiverCheckpointsCompared`. Zero means this check had no independent evidence.
+
 ## Reading a report
 
 - `requestDebits` are positive differences between the supplied balances. They describe the full transaction.

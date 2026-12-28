@@ -97,3 +97,5 @@ The [two captures](../interop/ponder/README.md) are local Anvil histories. The s
 ## Centrifuge
 
 The [reproduction guide](../interop/centrifuge/README.md) covers the v3.3.0 integration deployment, two controller pools, a delegated deposit and a delegated mint. The request reader recognizes `DepositRequest(address,address,uint256,address,uint256)` and `RedeemRequest(address,address,uint256,address,uint256)` from [ERC-7540](https://eips.ethereum.org/EIPS/eip-7540#events). The indexed fields are controller, owner and ID. The data words are sender and amount. Only the deposit events in that example came from the upstream run. The mixed-ID redemption in the negative control is synthetic.
+
+The [rounded batch](../interop/rounding/README.md) exercises the same layout through a delegated operator. It reads two request balances and the receiver's share balance between calls. Its control shifts one share between two claims against the same request.
