@@ -4,7 +4,7 @@ import { load } from '../src/read-json.mjs'
 import { parseArgs } from 'node:util'
 import { reconcile, InputError } from '../src/reconcile.mjs'
 
-const usage = 'Usage: epochweft [--deposit-only] [--require-ids] [--credits FILE] [--checkpoints FILE] CASE.json'
+const usage = 'Usage: epochweft [--deposit-only] [--erc7540] [--require-ids] [--credits FILE] [--checkpoints FILE] CASE.json'
 
 async function main() {
   const { values, positionals, tokens } = parseArgs({
@@ -14,6 +14,7 @@ async function main() {
       help: { type: 'boolean', short: 'h' },
       credits: { type: 'string' },
       checkpoints: { type: 'string' },
+      erc7540: { type: 'boolean' },
       'deposit-only': { type: 'boolean' },
       'require-ids': { type: 'boolean' }
     }
@@ -29,6 +30,7 @@ async function main() {
     }
   }
   const report = reconcile(await load(positionals[0]), {
+    erc7540: values.erc7540,
     depositOnly: values['deposit-only'],
     credits: values.credits === undefined ? undefined : await load(values.credits),
     checkpoints: values.checkpoints === undefined ? undefined : await load(values.checkpoints)

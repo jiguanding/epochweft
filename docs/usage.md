@@ -17,7 +17,7 @@ A previous block and the end of the current block can include unrelated transact
 | Field | Value |
 | --- | --- |
 | `version` | JSON number `1`. |
-| `profile` | `deposit` for the base event or `plether` for the event set described in [evidence](evidence.md). |
+| `profile` | `deposit` for the base event, `compact` for a marked deposit or `plether` for the event set described in [evidence](evidence.md). |
 | `chainId` | Positive decimal string. |
 | `vault`, `controller`, `receiver` | Each is a 20-byte hex address with the `0x` prefix. Supply the controller even when an operator calls the vault. |
 | `positions` | Nonempty array of unique `{ requestId, before, after }` rows. Both balances are claimable assets for that controller. Unchanged balances are allowed. |
@@ -31,13 +31,13 @@ The reader checks log identities across the receipt. It rejects duplicate positi
 
 ## Comparing indexer output
 
-The optional [credits file](../examples/credits.json) carries `chainId`, `blockHash`, `transactionHash`, `vault`, `controller` and `receiver` at the top level. Each row of `claims` supplies a `logIndex`, `requestId`, `assets` and `shares`. Use the index of the **async claim log**, never that of a nearby transfer or generic deposit. Only the Plether profile accepts credit rows.
+The optional [credits file](../examples/credits.json) carries `chainId`, `blockHash`, `transactionHash`, `vault`, `controller` and `receiver` at the top level. Each row of `claims` supplies a `logIndex`, `requestId`, `assets` and `shares`. Use the async claim index for Plether or the marker index for compact. The deposit-only profile cannot check credit rows.
 
 The checker compares receipt identities before comparing rows. It matches individual credits by log index and groups assets by request ID independently. Separate partial claims against one request stay separate. If a block is orphaned, discard its rows and supply fresh canonical evidence. This offline checker cannot decide which branch is canonical.
 
 ## Checking the order against intermediate balances
 
-For a batch of at least two Plether claims, add `--checkpoints FILE` to compare the sequence with independent reads. This works with or without a credit export.
+For a batch of at least two Plether or compact claims, add `--checkpoints FILE` to compare the sequence with independent reads. This works with or without a credit export.
 
 ```sh
 node bin/epochweft.mjs --require-ids --checkpoints examples/plether-checkpoints.json examples/plether.json
@@ -49,7 +49,7 @@ The [two-call file](../examples/plether-checkpoints.json) has one observation be
 2. Set `afterClaims` to the number of completed claims, starting at 1 with no gaps. This is a JSON integer, independent of the log index.
 3. For each checkpoint, put one `{ requestId, claimable }` pair per entry in `positions` into `balances`. Both fields are decimal strings. Include unchanged requests. The rows may be in any order. All checkpoints together may contain at most 16,384 balances.
 
-The checker subtracts each async claim from its request's running balance. It compares the result with the observed balance at every boundary. End balances alone cannot distinguish two claim orders that debit the same amounts from each request.
+The checker subtracts each detailed claim from its request's running balance. It compares the result with the observed balance at every boundary. End balances alone cannot distinguish two claim orders that debit the same amounts from each request.
 
 ## Reading a report
 
@@ -60,7 +60,31 @@ The checker subtracts each async claim from its request's running balance. It co
 - `checkpointsCompared` gives the number of boundaries examined. Zero means there was no intermediate state evidence.
 - `DEPOSIT_COUNT` and `LEGACY_COUNT` report missing or extra event occurrences. For matching counts, `DEPOSIT_ORDER` and `LEGACY_ORDER` compare the fields in each stream in numeric log-index order. The logs need not be adjacent.
 - `EMISSION_ORDER` identifies two log indices in the wrong order. The [pinned vault](evidence.md#plether) emits `Deposit`, then `DepositSharesClaimed`, then `AsyncDepositSharesClaimed` for each completed claim. A different implementation or revision may need a different profile.
-- `CHECKPOINT_SCOPE` identifies a conflicting chain, block, transaction or address. `CHECKPOINT_BALANCE` gives the claim number, request ID, async log index, predicted balance (`expected`) and independently observed balance (`actual`). Incomplete checkpoint sets are input errors.
+- `CHECKPOINT_SCOPE` identifies a conflicting chain, block, transaction or address. `CHECKPOINT_BALANCE` gives the claim number, request ID, async or marker log index, predicted balance (`expected`) and independently observed balance (`actual`). Incomplete checkpoint sets are input errors.
 - A `mismatch` suppresses individual `claims`. Inspect `errors` before using the result. See the [exit codes](../README.md#use-it-in-a-test-suite) when integrating the CLI.
 
 The base profile reports `unresolved` when multiple deposits and multiple request deltas coexist. It deliberately does not infer an assignment from values, order or the queue head. Other matching base cases get `aggregate-only`. This conservative rule makes no claim about what a full execution trace or implementation-specific knowledge could establish.
+
+## Check the request ID policy
+
+Use `--erc7540` or `{ erc7540: true }` only when the IDs represent actual requests of the same vault. Exclude arbitrary getter probes and internal epoch counters with unrelated semantics. The [ERC-7540 rule](https://eips.ethereum.org/EIPS/eip-7540#request-ids) applies across the vault. This tool sees one controller in one deposit window. It can surface conflicting evidence in that sample but cannot establish vault-wide compliance.
+
+| Observed IDs | requestIdMode | Effect |
+| --- | --- | --- |
+| Only zero | `controller-aggregate` | Supply one combined position for ID zero. Matching amounts yield `aggregate-only`, empty claims and exit 2 with `--require-ids`. |
+| Zero and nonzero | `mixed` | `ERC7540_MIXED_REQUEST_IDS`, exit 1. Check the origin of both IDs before drawing conclusions. |
+| All nonzero | `nonzero` | Apply the selected profile's ordinary rules. |
+
+The set contains declared positions, including unchanged requests, and IDs decoded by the chosen profile. The deposit-only projection hides extension events. Credit labels never establish a vault's policy. Malformed inputs and amount mismatches still fail. Without the flag the generic reader leaves mixed-ID attribution unresolved when multiple requests and deposits are tied.
+
+## Compact profile
+
+Choose `compact` only for an isolated batch of marked deposits from the [experimental layout](evidence.md#compact-deposit-marker). Pair each deposit with the same emitter's marker at exactly the next block-wide log index. Missing, orphaned, zero or malformed markers invalidate this input. This mode excludes mixed marked and unmarked batches and redemption windows. Use the marker index for credits. The amounts come from the deposit alone.
+
+```sh
+node bin/epochweft.mjs --credits examples/compact-credits.json examples/compact.json
+node bin/epochweft.mjs --credits examples/compact-swapped.json examples/compact.json
+node bin/epochweft.mjs --deposit-only examples/compact.json
+```
+
+The first run attributes two claims. The second flags both swapped IDs. The last cannot distinguish the requests. Compact pairing is specific to the marker format. For the pinned Plether revision the async event already carries the complete tuple. No immediately adjacent log is needed to decode that event.

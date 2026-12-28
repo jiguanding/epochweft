@@ -1,0 +1,22 @@
+{
+  "chainId": "31337",
+  "vault": "0x3add2a25f91d1a73785a204ac8fb006a0fc5344b",
+  "controller": "0x8f7a45ebde059392e46a46dcc14ab24681a961ea",
+  "receiver": "0x2222222222222222222222222222222222222222",
+  "blockHash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "transactionHash": "0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc01",
+  "claims": [
+    {
+      "logIndex": "0x2",
+      "requestId": "9",
+      "assets": "30",
+      "shares": "30"
+    },
+    {
+      "logIndex": "0x5",
+      "requestId": "7",
+      "assets": "30",
+      "shares": "30"
+    }
+  ]
+}

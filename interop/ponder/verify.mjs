@@ -5,7 +5,7 @@ import { reconcile } from '../../src/reconcile.mjs'
 
 // The state observations were read from getters on each branch. The checker
 // receives the raw receipt independently of the rows exported by the indexer.
-function evidence(capture, branch) {
+export function evidence(capture, branch) {
   const { chainId, holder, ids, vault } = capture
   const { receipt, before, after, sharesBefore, sharesAfter, intermediate } = branch
   const scope = {
