@@ -29,16 +29,16 @@ export function hex(value, bytes, name) {
   return value.toLowerCase()
 }
 
-export function index(value) {
+export function index(value, label = 'logIndex') {
   check(typeof value === 'string' && /^0x(0|[1-9a-fA-F][0-9a-fA-F]{0,63})$/.test(value),
-    'logIndex must be a hexadecimal quantity without leading zeroes')
+    label + ' must be a hexadecimal quantity without leading zeroes')
   return value.toLowerCase()
 }
 
 export function scope(input, receipt) {
   const chain = amount(input.chainId, 'chainId')
   check(chain > 0n, 'chainId must be positive')
-  return {
+  const context = {
     chainId: chain.toString(),
     blockHash: hex(receipt.blockHash, 32, 'blockHash'),
     transactionHash: hex(receipt.transactionHash, 32, 'transactionHash'),
@@ -46,6 +46,12 @@ export function scope(input, receipt) {
     controller: hex(input.controller, 20, 'controller'),
     receiver: hex(input.receiver, 20, 'receiver')
   }
+  for (const key of ['transactionHash', 'blockHash']) {
+    if (input !== receipt && input[key] !== undefined) {
+      check(hex(input[key], 32, key) === context[key], 'case and receipt disagree on ' + key)
+    }
+  }
+  return context
 }
 
 export function snapshot(input) {

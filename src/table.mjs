@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { amount, check, hex, index, object, rows } from './input.mjs'
+import { checkPlanHistory } from './history.mjs'
 import { reconcile } from './reconcile.mjs'
 
 const values = ['controller', 'receiver', 'requestId', 'assets', 'shares']
@@ -52,34 +53,18 @@ function prepare(plan, errors, gaps) {
   )
   check((plan.expectEmpty ?? false) === (windows.length === 0), 'set expectEmpty only for zero windows')
   const expected = new Map()
-  const transactions = new Set()
   const unattributed = new Set()
-  const locations = new Set()
-  const heights = new Map()
-  const blocks = new Map()
-  let count = 0
+  const modes = new Map()
   for (const [window, input] of windows.entries()) {
     object(input, 'window')
     fieldsOnly(input, ['sample', 'requests', 'checkpoints', 'erc7540'])
     const { sample, ...options } = input
     const r = reconcile(sample, options)
-    const { transactionHash, blockHash } = r.scope
+    const { transactionHash } = r.scope
     check(r.scope.chainId === network && r.scope.vault === vault, 'case outside table scope')
-    check(!transactions.has(transactionHash), 'duplicate transaction in active plan')
-    transactions.add(transactionHash)
-    if (sample.receipt.blockNumber !== undefined) {
-      const height = index(sample.receipt.blockNumber)
-      check(!heights.has(height) || heights.get(height) === blockHash, 'two active blocks at one height')
-      check(!blocks.has(blockHash) || blocks.get(blockHash) === height, 'inconsistent block height')
-      heights.set(height, blockHash)
-      blocks.set(blockHash, height)
-    }
-    for (const log of sample.receipt.logs) {
-      check(++count <= 16384, 'too many logs across windows')
-      const at = location({ blockHash, logIndex: index(log.logIndex) })
-      check(!locations.has(at), 'overlapping receipt log positions')
-      locations.add(at)
-    }
+    // Only windows that opted into ERC-7540 semantics can contribute.
+    if (r.requestIdMode && !modes.has(r.requestIdMode))
+      modes.set(r.requestIdMode, { window, transactionHash })
     if (r.verdict !== 'attributed') unattributed.add(transactionHash)
     if (r.verdict === 'mismatch') {
       errors.push({ code: 'WINDOW_MISMATCH', window, transactionHash, firstError: r.errors[0] })
@@ -91,6 +76,14 @@ function prepare(plan, errors, gaps) {
         expected.set(logical(row), row)
       }
     }
+  }
+  checkPlanHistory(windows)
+  if (modes.has('controller-aggregate') && modes.has('nonzero')) {
+    errors.push({
+      code: 'ERC7540_CROSS_WINDOW_IDS',
+      zero: modes.get('controller-aggregate'),
+      nonzero: modes.get('nonzero'),
+    })
   }
   return { chainId: network, vault, expected, unattributed }
 }
