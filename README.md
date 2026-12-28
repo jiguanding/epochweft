@@ -45,6 +45,7 @@ flowchart LR
 | Evidence | Origin | What it can check |
 | --- | --- | --- |
 | [Vault receipts and balances](docs/evidence.md) | Local Altitude and Plether tests | Amounts and observed request debits |
+| [Centrifuge controller pools](interop/centrifuge/README.md) | Local v3.3.0 integration deployment | Distinguish emitted request IDs from successful balance queries |
 | [Compact batch](docs/evidence.md#compact-deposit-marker) | Experimental EVM reference vector | A second way to identify a request |
 | [Ponder snapshots](interop/ponder/README.md#same-transaction-different-block) | Local indexer, two competing Anvil blocks | Whether any active row still points to the old block |
 | [Naryo event keys](interop/naryo/README.md) | Pinned Java classes instantiated locally | Whether the model preserves the block separately from the key |
@@ -69,6 +70,16 @@ node bin/epochweft.mjs --require-ids \
 ```
 
 Look for three claims at `0x3`, `0x7` and `0xb`, with `checkpointsCompared` equal to 2. The intermediate balances come from contract reads between calls. They can expose a shared ordering error in both streams of ID-bearing events, even when an export copies the same error. A receipt alone cannot supply those reads.
+
+## Can a balance getter invent a request?
+
+In the [Centrifuge case](interop/centrifuge/README.md) all three requests carry ID zero. Alice has 100 claimable. Querying ID 97 also returns 100 for Alice. Counting both would double her balance. An operator spends 55 from Alice's pool and credits Bob. Bob's own request stays at 17.
+
+```sh
+node bin/epochweft.mjs --requests examples/centrifuge-requests.json examples/centrifuge.json
+```
+
+The report distinguishes a vault-wide ID convention from the requests observed for a particular controller. It checks the 55-unit debit without guessing how much came from each original order.
 
 ## Which rows survive a reorg?
 
@@ -107,7 +118,7 @@ node bin/epochweft.mjs --require-ids --credits examples/credits.json examples/pl
 | 2 | Totals agree, but `--require-ids` requested attribution that the input cannot establish. |
 | 64 | Invalid, unreadable or unsupported input. |
 
-For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile.mjs). The function accepts the parsed case and an optional `{ credits, checkpoints, depositOnly, erc7540 }` object. Its result uses strings for all token amounts and request IDs. A malformed case throws `InputError`.
+For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile.mjs). The function accepts the parsed case and an optional `{ credits, checkpoints, depositOnly, erc7540, requests }` object. Its result uses strings for all token amounts and request IDs. A malformed case throws `InputError`.
 
 - [Prepare a case and read the report](docs/usage.md)
 - [Reproduce the observations with Forge](docs/evidence.md)

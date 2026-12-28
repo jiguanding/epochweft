@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { amount, check, index, object, rows, scope, snapshot } from './input.mjs'
+import { inspectRequests, idMode } from './requests.mjs'
 import { readReceipt } from './receipt.mjs'
 export { InputError } from './input.mjs'
 
@@ -140,9 +141,9 @@ function checkProgress(errors, input, context, positions, details, profile) {
 export function reconcile(input, options = {}) {
   object(options, 'options')
   for (const key of Object.keys(options)) {
-    check(['depositOnly', 'erc7540', 'credits', 'checkpoints'].includes(key), 'unrecognized option ' + key)
+    check(['depositOnly', 'erc7540', 'requests', 'credits', 'checkpoints'].includes(key), 'unrecognized option ' + key)
   }
-  const { depositOnly = false, erc7540 = false, credits, checkpoints } = options
+  const { depositOnly = false, erc7540 = false, requests, credits, checkpoints } = options
   check(typeof depositOnly === 'boolean', 'depositOnly must be boolean')
   check(typeof erc7540 === 'boolean', 'erc7540 must be boolean')
   object(input, 'input')
@@ -185,21 +186,27 @@ export function reconcile(input, options = {}) {
     }
     verdict = 'attributed'
   }
-  let requestIdMode
-  if (erc7540) {
-    // Only declared requests and the selected vault's decoded IDs are evidence.
-    // A bad credit export must never be mistaken for a vault's request policy.
+  let requestIdMode, requestEvidence
+  if (erc7540 || requests !== undefined) {
+    // Never let credit labels establish the vault's policy. When supplied,
+    // creation logs distinguish observed IDs from arbitrary getter arguments.
     const ids = new Set(debits.keys())
     for (const row of [...events.legacy, ...events.details]) ids.add(row.requestId)
-    requestIdMode = !ids.has('0') ? 'nonzero' : ids.size === 1 ? 'controller-aggregate' : 'mixed'
+    if (requests === undefined) requestIdMode = idMode(ids)
+    else {
+      requestEvidence = inspectRequests(requests, context, ids)
+      requestIdMode = requestEvidence.mode
+    }
     if (requestIdMode === 'mixed') errors.push({ code: 'ERC7540_MIXED_REQUEST_IDS' })
     if (requestIdMode === 'controller-aggregate') verdict = 'aggregate-only'
+    if (requestEvidence?.unobserved.length) verdict = 'unresolved'
   }
   if (errors.length) verdict = 'mismatch'
 
   return {
     verdict, profile, scope: context,
-    ...(erc7540 ? { requestIdMode } : {}),
+    ...(requestIdMode ? { requestIdMode } : {}),
+    ...(requestEvidence ? { requestEvidence } : {}),
     totals: {
       assetsDebited: String(assetsDebited), assetsReported: String(assetsReported),
       sharesReceived: String(sharesReceived), sharesReported: String(sharesReported)
