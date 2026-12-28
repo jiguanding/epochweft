@@ -37,3 +37,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           node compare-web3j.mjs
+      - name: Reproduce confirmation and invalidation dispatches with the pinned Naryo trigger
+        if: matrix.node == '24'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          node interop/naryo/probe.mjs --trigger > "$RUNNER_TEMP/dispatches.tsv"
+          diff -u interop/naryo/dispatches.tsv "$RUNNER_TEMP/dispatches.tsv"
+          node interop/naryo/replay.mjs

@@ -1,0 +1,35 @@
+{
+  "revision": "45087874b5740753510ae0c650702e14db95b32b",
+  "model": {
+    "domain/event/contract/ContractEvent.java": "a7cc12ab81f71c9af4526eda42db6fe4d27b75d88286cffe16f29c91735b4108",
+    "domain/event/contract/ContractEventParameter.java": "2d93f14f19f949c1a26f9c06da30bb47910bd79c8b7a8516f48c2b5cc415c0d7",
+    "domain/event/Event.java": "305e137964907af6395e3589d042b2ba7d4b92e5669540aea873db18a74f8418",
+    "domain/event/EventType.java": "1db9b87147f6a4b0becb1017c46fc6ca43d736135163cd3b6b9956d5442327f0",
+    "domain/common/event/ContractEventStatus.java": "49b34bfe1c65339397d323058666c29094dd69dbdad1749405699dcab38d41c8",
+    "domain/common/event/EventName.java": "df1beb6cc3899646d1273d46f0956636283760685a66958be7f031725756d0cd",
+    "domain/common/ParameterType.java": "10efce4e4051d8f906d1f402a5d10058e7e1d9d4f3823c72083f2d118ebd33a7"
+  },
+  "trigger": {
+    "domain/common/NonNegativeBlockNumber.java": "b03e854c7e998d05881e4891cf75d4cb6e5e9e056cd8e9bf686ce078292ff486",
+    "domain/event/block/BlockEvent.java": "8b4297c2dfb3d831bce66effaea38f8333f78f27f0922ecc3df3d1a692cda37c",
+    "application/node/dispatch/Dispatcher.java": "b93acd2ebc1b8281f81ba9d643e45ccdc93786512462b506cbe0befa434b1ae9",
+    "application/node/interactor/Interactor.java": "a2484b29a9a5fb26e8c1788c138eef21e5c5f6495035dd286c0fef0e60886b94",
+    "application/node/interactor/block/BlockInteractor.java": "cd47ded26c2f2340853f546684260f28e5da83f8e2b1f46c2a34e034facddd58",
+    "application/node/interactor/block/dto/Block.java": "c18280513ef3a80309ddf97e3ef2fd25db310212bc0e2e1109ffe06f2d804667",
+    "application/node/interactor/block/dto/Log.java": "e2f1386ff4e1f2c7eba0893402fdb89f18dc2646c7f8a87b92277bacf216fd4e",
+    "application/node/interactor/block/dto/Transaction.java": "0eccdeb7f8e882a19e1eaea90cb118ee8c3c0faedb8a975721532110277fa990",
+    "application/node/interactor/block/dto/TransactionReceipt.java": "3f66ae5d1a1d5b0243b667d1b7974a91d86a2d6cba1bd73f77766e4dbe0888fc",
+    "application/node/trigger/Trigger.java": "87d307e842ca25d76550cd4c07d61cb2b7e88bae5dc1100e541eb0b829dafc80",
+    "application/node/trigger/disposable/DisposableTrigger.java": "ce09e14444205555589fc9b11b5f1836faed20519da1bc6324b2cdf8bf9449d9",
+    "application/node/trigger/disposable/block/ContractEventConfirmationDisposableTrigger.java": "438b74876dc084e7d3982259759088f25967146a8d8ce2a3f1fbac43218ee654"
+  },
+  "compiler": {
+    "org/projectlombok/lombok/1.18.42/lombok-1.18.42.jar": "3488a4e9994c26596baaceebee58cad36a50e3bdaec5be72b5834d3c3b560306"
+  },
+  "libraries": {
+    "io/reactivex/rxjava2/rxjava/2.2.21/rxjava-2.2.21.jar": "59df6541a840018f0f4c899aae4f4c1f4383f4c16feb5268615fbe384d28501c",
+    "org/reactivestreams/reactive-streams/1.0.4/reactive-streams-1.0.4.jar": "f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28",
+    "org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar": "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832",
+    "org/slf4j/slf4j-nop/2.0.17/slf4j-nop-2.0.17.jar": "3716f83649ec66161a2edefd4f49df34d1dd1c51cdcf941996c6987260f0a829"
+  }
+}
