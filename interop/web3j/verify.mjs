@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { reconcile } from '../../src/reconcile.mjs'
+import { verify as verifyInclusion } from '../ponder/inclusion-verify.mjs'
 import { verify } from '../ponder/verify.mjs'
 
 const read = file => JSON.parse(readFileSync(new URL(file + '.json', import.meta.url), 'utf8'))
@@ -35,3 +36,8 @@ function toRows(credits) {
 const capture = read('../ponder/capture')
 await verify(capture, toRows(read('./build/exports/before')), toRows(read('./build/exports/after')))
 console.log('Checked three Web3j rows on each branch against the captured receipts and state.')
+
+const inclusion = read('../ponder/inclusion-capture')
+await verifyInclusion(inclusion, toRows(read('./build/exports/inclusion-before')),
+  toRows(read('./build/exports/inclusion-after')))
+console.log('Web3j re-inclusion kept the same transaction and indices and updated all three block hashes.')

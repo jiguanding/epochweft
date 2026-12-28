@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import { reconcileTable } from '../../src/table.mjs'
 import { reconcile } from '../../src/reconcile.mjs'
 
 // The state observations were read from getters on each branch. The checker
@@ -35,8 +36,15 @@ export function evidence(capture, branch) {
   }
 }
 
-export function exportCredits(rows) {
-  assert.equal(rows.length, 3, 'Expected the complete table to contain exactly three rows')
+export function activePlan(capture, branch) {
+  const window = evidence(capture, branch)
+  if (!branch.intermediate.length) delete window.checkpoints
+  return { version: 1, chainId: String(capture.chainId), vault: capture.vault, windows: [window] }
+}
+
+export function exportCredits(rows, expectedLength) {
+  assert.ok(rows.length > 0, 'Expected a nonempty export')
+  if (expectedLength !== undefined) assert.equal(rows.length, expectedLength, 'Unexpected table size')
   const identity = (row) => ({
     chainId: String(row.chainId),
     blockHash: row.blockHash.toLowerCase(),
@@ -75,8 +83,8 @@ export async function verify(capture, beforeRows, afterRows) {
   const projection = (logs) =>
     logs.map(({ address, topics, data, logIndex }) => ({ address, topics, data, logIndex }))
   assert.deepEqual(projection(canonical.receipt.logs), projection(fixture.receipt.logs))
-  const a = exportCredits(beforeRows)
-  const b = exportCredits(afterRows)
+  const a = exportCredits(beforeRows, 3)
+  const b = exportCredits(afterRows, 3)
   const reports = []
   for (const [branch, credits] of [
     [first, a],
@@ -90,6 +98,10 @@ export async function verify(capture, beforeRows, afterRows) {
     assert.equal(result.verdict, 'attributed', JSON.stringify(result.errors))
     assert.equal(result.checkpointsCompared, 2)
     reports.push(result)
+  }
+  for (const [branch, rows] of [[first, beforeRows], [canonical, afterRows]]) {
+    const table = reconcileTable(activePlan(capture, branch), rows)
+    assert.equal(table.verdict, 'match', JSON.stringify(table.errors))
   }
   assert.deepEqual(reports[0].totals, reports[1].totals)
   const { sample, checkpoints } = evidence(capture, canonical)
@@ -110,7 +122,7 @@ export async function verify(capture, beforeRows, afterRows) {
       ['CREDIT_FIELD', 'requestId', '0x7']
     ]
   )
-  assert.throws(() => exportCredits([...beforeRows, ...afterRows]), /exactly three/)
+  assert.throws(() => exportCredits([...beforeRows, ...afterRows], 3), /Unexpected table size/)
   // The third occurrence has identical ID, log index and amounts. Retaining
   // that one orphan row still gives three rows with all the right values.
   const last = (rows) => rows.find((r) => r.logIndex === 11)

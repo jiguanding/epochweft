@@ -93,6 +93,8 @@ npm run live:inclusion -- "$work/plether/artifacts/epochweft"
 
 [The collector](collect.mjs) starts an isolated local Anvil process, snapshots block 1, mines one transaction, waits for the indexer, reverts the chain and mines the competing history. Ponder talks directly to that process. Only mock assets and local test accounts are used. The order-changing run writes `reports/live/`. The inclusion run resubmits the original signed bytes, compares both raw RPC responses and writes `reports/inclusion-live/`. Rebuilding with another compiler can change block hashes. Use the same capture for both sides of a comparison.
 
+The fixed replays above require three rows for each branch. For other table sizes, multiple transactions or delayed invalidations, see the [active table checker](../../docs/active-tables.md).
+
 ## Compare with Web3j
 
 After `npm test`, run the [Web3j check](../web3j/README.md) with a JDK 21+ and Gradle 9 from this directory.
@@ -102,4 +104,4 @@ gradle --no-daemon -p ../web3j clean check
 node compare-web3j.mjs
 ```
 
-Web3j decodes both recorded receipts separately. The comparison checks the scope, log index, request ID, assets and shares for each of the six rows. Only the Ponder step tests rollback. Neither path establishes external adoption or a production integration.
+Web3j decodes all four receipts separately. The comparison checks the scope, log index, request ID, assets and shares for each of the twelve rows. Only the Ponder step tests rollback. Neither path establishes external adoption or a production integration.

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// Re-inclusion of the same transaction under another block hash. The original
-// checker, row adapter, Ponder event handler and whole-table read are unmodified.
+// Fixture invariants for the same signed transaction in sibling blocks.
 import assert from 'node:assert/strict'
 import { reconcile } from '../../src/reconcile.mjs'
-import { evidence, exportCredits } from './verify.mjs'
+import { reconcileTable } from '../../src/table.mjs'
+import { evidence, exportCredits, activePlan } from './verify.mjs'
 
 function checkBranch(capture, branch, rows) {
   const { block, receipt } = branch
@@ -21,7 +21,7 @@ function checkBranch(capture, branch, rows) {
     assert.equal(log.blockNumber, block.number)
   }
   const { sample, checkpoints } = evidence(capture, branch)
-  return reconcile(sample, { credits: exportCredits(rows), checkpoints })
+  return reconcile(sample, { credits: exportCredits(rows, 3), checkpoints })
 }
 const content = (l) => l.map(({ address, topics, logIndex, data }) => ({ address, topics, logIndex, data }))
 const sorted = (rows) => rows.toSorted((a, b) => a.logIndex - b.logIndex)
@@ -63,6 +63,12 @@ export async function verify(capture, before, after) {
     )
   }
   assert.deepEqual(original.claims, replacement.claims)
+  const originalPlan = activePlan(capture, a)
+  const replacementPlan = activePlan(capture, b)
+  assert.equal(reconcileTable(originalPlan, before).verdict, 'match')
+  assert.equal(reconcileTable(replacementPlan, after).verdict, 'match')
+  const staleTable = reconcileTable(replacementPlan, before)
+  assert.deepEqual(staleTable.errors.map(e => e.code), Array(3).fill('BLOCK_MISMATCH'))
   const pair = (rs) => sorted(rs).map((r) => r.transactionHash + ':' + r.logIndex)
   assert.deepEqual(pair(before), pair(after))
   assert.equal(after.filter((row) => row.blockHash === a.block.hash).length, 0)
@@ -78,7 +84,7 @@ export async function verify(capture, before, after) {
     const mixed = after.map((r) => (r.logIndex === row.logIndex ? row : r))
     assert.throws(() => exportCredits(mixed), /Mixed branches/)
   }
-  assert.throws(() => exportCredits(before.concat(after)), /exactly three/)
+  assert.throws(() => exportCredits(before.concat(after), 3), /Unexpected table size/)
   return {
     transactionHash: a.receipt.transactionHash,
     oldBlock: a.block.hash,
