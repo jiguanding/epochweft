@@ -1,0 +1,15 @@
+{
+  "name": "epochweft",
+  "version": "0.1.0",
+  "description": "Replay asynchronous vault deposit claims against receipts, request balances and indexer rows.",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22.13" },
+  "exports": "./src/reconcile.mjs",
+  "bin": { "epochweft": "./bin/epochweft.mjs" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "demo": "node bin/epochweft.mjs --credits examples/credits.json examples/plether.json"
+  }
+}
