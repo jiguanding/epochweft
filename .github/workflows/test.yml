@@ -30,3 +30,10 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           gradle --no-daemon --console=plain -p interop/web3j clean check
+      - name: Check reorg rollback and compare the full Ponder table with Web3j
+        if: matrix.node == '24'
+        working-directory: interop/ponder
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          node compare-web3j.mjs

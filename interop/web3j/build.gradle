@@ -12,7 +12,7 @@ tasks.withType(JavaCompile).configureEach { options.release = 21 }
 def exportClaims = tasks.register('exportClaims', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'ExportClaims'
-    args file('../../examples'), layout.buildDirectory.dir('exports').get().asFile
+    args file('../../examples'), layout.buildDirectory.dir('exports').get().asFile, file('../ponder/capture.json')
 }
 
 def verifyExports = tasks.register('verifyExports', Exec) {

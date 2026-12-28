@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { reconcile } from '../../src/reconcile.mjs'
+import { verify } from '../ponder/verify.mjs'
 
 const read = file => JSON.parse(readFileSync(new URL(file + '.json', import.meta.url), 'utf8'))
 for (const name of ['plether', 'revisit']) {
@@ -24,3 +25,13 @@ for (const name of ['plether', 'revisit']) {
   ])
   console.log(name + ': matched ' + verified.claims.length + ' Web3j rows, rejected both swapped IDs')
 }
+
+// This step decodes both branches without starting Ponder or reading its exports.
+function toRows(credits) {
+  const { claims, ...scope } = credits
+  return claims.map(c => ({ ...scope, ...c, logIndex: Number(BigInt(c.logIndex)) }))
+}
+
+const capture = read('../ponder/capture')
+await verify(capture, toRows(read('./build/exports/before')), toRows(read('./build/exports/after')))
+console.log('Checked three Web3j rows on each branch against the captured receipts and state.')

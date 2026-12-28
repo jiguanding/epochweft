@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Added an isolated [Ponder reorg replay](interop/ponder/README.md). Inspect all rows before and after a replacement block, test another indexer's export or regenerate the blocks locally from the test vault. The optional Web3j build now decodes both branches.
+
 ## 0.2.0
 
 - A batch can return to the same request. The [three-claim example](examples/revisit.json) debits 30, 30 and 30 from two requests. Combining the first and last rows preserves totals and loses an occurrence.

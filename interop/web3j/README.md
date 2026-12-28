@@ -10,7 +10,7 @@ Use `--offline` for subsequent runs with the same cached dependencies. Neither s
 
 [ExportClaims.java](src/main/java/ExportClaims.java) declares the event using [Web3j](https://www.lfdecentralizedtrust.org/projects/web3j) ABI 6.2.0. It computes the event topic from that declaration, selects logs from the fixture vault, decodes the indexed controller, receiver and request ID, and reads both amounts from the data. It copies the log index for every occurrence. The Java program does not read reference credits, checkpoints or the JavaScript decoder.
 
-[verify.mjs](verify.mjs) compares the resulting rows with the reference files, then checks them against the receipt and intermediate request balances. It exchanges the first two request IDs in memory and requires errors at exactly those two indices. The files on disk keep their original values.
+[verify.mjs](verify.mjs) compares the two original examples with the reference files, then checks them against the receipt and intermediate request balances. It exchanges the first two request IDs in memory and requires errors at exactly those two indices. The files on disk keep their original values.
 
 | Generated file under `interop/web3j/build/exports/` | Expected request IDs | Swapped rows rejected |
 | --- | --- | --- |
@@ -25,4 +25,6 @@ node bin/epochweft.mjs --require-ids \
   --checkpoints examples/revisit-checkpoints.json examples/revisit.json
 ```
 
-This compares two decoders on the same local receipts. The Java exporter is a test fixture for these two examples. It does not establish how a deployed indexer handles block reorganizations, retries or incomplete receipts. This project runs the check independently.
+The build also writes `before.json` and `after.json` from the two [recorded Anvil receipts](../ponder/capture.json). To compare these six rows with a running indexer, follow the [Ponder replay](../ponder/README.md#compare-with-web3j). The Java task can run by itself with no Ponder installation.
+
+This compares two decoders on the same local receipts. The Java exporter is confined to local examples. It does not establish how a deployed indexer handles block reorganizations, retries or incomplete receipts. This project runs the check independently.

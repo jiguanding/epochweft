@@ -1,8 +1,10 @@
 # Security
 
-This is a local test utility. It does not connect to a node, sign transactions, read wallets or execute contract bytecode. Run it on files from a trusted workspace. The CLI uses Node.js built-ins, accepts regular JSON files up to 4 MiB each and rejects malformed recognized events.
+The core checker runs offline and reads files. It does not connect to a node, sign transactions, read wallets or execute contract bytecode. Run it on files from a trusted workspace. The CLI uses Node.js built-ins, accepts regular JSON files up to 4 MiB each and rejects malformed recognized events.
 
 The receipt and balances are supplied by the caller. Matching inputs can be fabricated or incomplete. Check the block, deployment, event layout and balance window independently before relying on a result. An aggregate verdict is insufficient for any workflow that requires event-level attribution.
+
+The optional Ponder example installs third-party packages in its own directory. It binds its HTTP services to loopback and uses an in-memory test database. The live variant runs local test bytecode and sends mock transactions to an Anvil child process. Use only the pinned test fixture and a trusted toolchain. Keep state dumps and application credentials out of the repository.
 
 ## Reporting
 

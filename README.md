@@ -47,6 +47,10 @@ node bin/epochweft.mjs --require-ids \
 
 Look for three claims at `0x3`, `0x7` and `0xb`, with `checkpointsCompared` equal to 2. The intermediate balances come from contract reads between calls. They can expose a shared ordering error in both streams of ID-bearing events, even when an export copies the same error. A receipt alone cannot supply those reads.
 
+## Which rows survive a reorg?
+
+A replacement block changes the order of the first two equal claims. The third claim keeps the same request ID, amount and log index. Its old block hash still has to disappear. [Run the Ponder replay](interop/ponder/README.md) to inspect the full table before and after the rollback, or check exports from a different indexer. A separate Web3j decoder can verify all six rows.
+
 ## Where the evidence stops
 
 Run each case from the repository root. The standard projection deliberately hides the vault-specific events.
@@ -79,7 +83,7 @@ For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile
 
 - [Prepare a case and read the report](docs/usage.md)
 - [Reproduce the observations with Forge](docs/evidence.md)
-- [Cross-check the five example credits with Web3j](interop/web3j/README.md)
+- [Cross-check the examples and both reorg branches with Web3j](interop/web3j/README.md)
 - [Changes since the initial release](CHANGELOG.md)
 - [Contribute a new case](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 

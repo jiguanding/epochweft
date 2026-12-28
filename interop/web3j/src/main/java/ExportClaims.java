@@ -30,6 +30,8 @@ public final class ExportClaims {
     private record Receipt(String status, String blockHash, String transactionHash, List<Log> logs) {}
     private record Sample(String profile, String chainId, String vault, String controller,
                           String receiver, Receipt receipt) {}
+    private record Branch(Receipt receipt) {}
+    private record History(String chainId, String vault, String holder, Branch first, Branch canonical) {}
     private record Row(String logIndex, String requestId, String assets, String shares) {}
     private record Export(String chainId, String blockHash, String transactionHash,
                           String vault, String controller, String receiver, List<Row> claims) {}
@@ -63,6 +65,12 @@ public final class ExportClaims {
                 sample.vault(), sample.controller(), sample.receiver(), rows);
     }
 
+    private static void exportBranch(Path output, String name, History history, Branch branch) throws IOException {
+        Sample sample = new Sample("plether", history.chainId(), history.vault(),
+                history.holder(), history.holder(), branch.receipt());
+        Files.writeString(output.resolve(name + ".json"), JSON.toJson(decode(sample)) + "\n");
+    }
+
     public static void main(String[] args) throws IOException {
         Path examples = Path.of(args[0]);
         Path output = Files.createDirectories(Path.of(args[1]));
@@ -70,5 +78,9 @@ public final class ExportClaims {
             Sample sample = JSON.fromJson(Files.readString(examples.resolve(name + ".json")), Sample.class);
             Files.writeString(output.resolve(name + ".json"), JSON.toJson(decode(sample)) + "\n");
         }
+
+        History history = JSON.fromJson(Files.readString(Path.of(args[2])), History.class);
+        exportBranch(output, "before", history, history.first());
+        exportBranch(output, "after", history, history.canonical());
     }
 }
