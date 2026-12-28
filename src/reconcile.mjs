@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { amount, check, index, object, rows, scope, snapshot } from './input.mjs'
 import { inspectRequests, idMode } from './requests.mjs'
+import { position } from './history.mjs'
 import { readReceipt } from './receipt.mjs'
 export { InputError } from './input.mjs'
 
@@ -174,6 +175,7 @@ export function reconcile(input, options = {}) {
   const debits = snapshot(input)
   const sharesReceived = amount(input.sharesReceived, 'sharesReceived')
   const events = readReceipt(receipt, context, profile)
+  const claimPosition = position(receipt)
   const errors = []
   const assetsDebited = sum([...debits.values()])
   const assetsReported = sum(events.deposits.map(d => d.assets))
@@ -211,12 +213,12 @@ export function reconcile(input, options = {}) {
     for (const row of [...events.legacy, ...events.details]) ids.add(row.requestId)
     if (requests === undefined) requestIdMode = idMode(ids)
     else {
-      requestEvidence = inspectRequests(requests, context, ids)
+      requestEvidence = inspectRequests(requests, context, ids, claimPosition)
       requestIdMode = requestEvidence.mode
     }
     if (requestIdMode === 'mixed') errors.push({ code: 'ERC7540_MIXED_REQUEST_IDS' })
     if (requestIdMode === 'controller-aggregate') verdict = 'aggregate-only'
-    if (requestEvidence?.unobserved.length) verdict = 'unresolved'
+    if (requestEvidence?.unobserved.length || requestEvidence?.orderUnknown.length) verdict = 'unresolved'
   }
   if (errors.length) verdict = 'mismatch'
 

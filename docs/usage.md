@@ -27,6 +27,8 @@ A previous block and the end of the current block can include unrelated transact
 
 Token amounts and request IDs are decimal strings in the uint256 range. Do not scale by token decimals. Keep the original block-wide hexadecimal `logIndex` values, including gaps. The CLI reads UTF-8 JSON files of at most 4 MiB each. The limits are 4,096 positions, logs and credits per array. The CLI rejects duplicate keys, including different escape spellings of the same key, and more than 128 nested JSON objects. If you call `reconcile` with a parsed object, check for duplicate keys before parsing. A JavaScript object no longer retains that information.
 
+The optional `blockNumber` and `transactionIndex` fields on receipts and logs use canonical hexadecimal quantities. All supplied values for a transaction must agree. If a case also repeats a receipt hash at the top level, the two copies must agree.
+
 The reader checks log identities across the receipt. It rejects duplicate positions, duplicate indices, removed logs and mixed block or transaction hashes. It counts unknown topics and other emitters in `counts.ignored`. A known direct route into redemption is outside the supported window. Unrecognized events may still change balances. Verify the scope before interpreting a positive result.
 
 ## Comparing indexer output
@@ -104,6 +106,20 @@ The first run attributes two claims. The second flags both swapped IDs. The last
 A balance read may succeed for an ID the vault never issued. For a stronger check, supply `--requests FILE` or pass `{ requests }` to `reconcile`. This enables the request-ID check. The convention then comes from observed request events. The positions and claim events still determine which IDs need support. An export cannot supply its own evidence.
 
 The [example input](../examples/centrifuge-requests.json) has `version: 1`, the same decimal `chainId` and `vault` as the claim case, and an array of `receipts`. Provide successful request transactions from the same canonical history before the claims. Each requires `blockHash`, `transactionHash`, `status` and `logs`. Use distinct transaction hashes and keep the original block-wide log indices. Supply at most 4,096 receipts and 16,384 logs overall. The checker cannot determine finality or reconstruct missing history.
+
+### Which creation receipts precede the claim?
+
+Within one block, transactions must occupy separate, non-interleaving log ranges. If transaction indices are available, they must agree with the order of those ranges. Across blocks, supply a `blockNumber` for both sides. Transaction indices, array order and timestamps cannot establish order across different blocks.
+
+| Evidence supplied | Result |
+| --- | --- |
+| Earlier height, or earlier transaction in the same block | That request can support a matching controller and ID. |
+| Different blocks with missing heights | The ID is listed in `requestEvidence.orderUnknown` unless another matching deposit has known earlier placement. Unsupported IDs with unknown order yield `unresolved`. |
+| Later request, overlapping transaction ranges or competing blocks at one height | Invalid history. The CLI exits 64. |
+
+`earlierReceipts` and `unorderedReceipts` count placement checks, including requests for other controllers. This is a consistency check of the provided coordinates. It cannot prove ancestry between different blocks.
+
+### Which IDs count?
 
 - Every recognized deposit or redemption request from the selected vault contributes to its observed ID mode, across controllers. The report shows the first zero and nonzero witnesses when present, including the originating transaction and log index.
 - Only a deposit request for the case's controller supports an ID in this deposit window. An ID observed for another controller or on the redemption side is insufficient.

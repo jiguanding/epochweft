@@ -72,6 +72,8 @@ test('the same nonzero ID may be shared and a missing ID withholds attribution',
   const c = file('compact')
   const requests = history()
   requests.vault = c.vault
+  requests.receipts[0].blockNumber = '0x7'
+  c.receipt.blockNumber = '0x8'
   const logs = requests.receipts[0].logs
   for (const [i, log] of logs.entries()) {
     log.address = c.vault

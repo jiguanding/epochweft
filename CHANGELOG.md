@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Validate claim and request ordering. A later request, conflicting RPC coordinates or overlapping transactions are invalid input. Different blocks without comparable heights can now yield `unresolved` with `requestEvidence.orderUnknown`. Provide both block numbers or preserve the original same-block log positions. Explicitly opted-in table windows now share the vault-wide request ID check.
+
 - Optionally compare absolute receiver share balances after each claim. The [delegated rounding case](interop/rounding/README.md) shows how two payout errors can cancel within one request. Existing asset-only checkpoint files remain valid.
 
 - Rebuild the [Naryo confirmation trace](interop/naryo/README.md#what-happens-when-invalidation-arrives-late) or verify the archived dispatches offline. The model probe remains available separately.
