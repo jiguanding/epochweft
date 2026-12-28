@@ -88,3 +88,16 @@ node bin/epochweft.mjs --deposit-only examples/compact.json
 ```
 
 The first run attributes two claims. The second flags both swapped IDs. The last cannot distinguish the requests. Compact pairing is specific to the marker format. For the pinned Plether revision the async event already carries the complete tuple. No immediately adjacent log is needed to decode that event.
+
+## Use request events to check the ID convention
+
+A balance read may succeed for an ID the vault never issued. For a stronger check, supply `--requests FILE` or pass `{ requests }` to `reconcile`. This enables the request-ID check. The convention then comes from observed request events. The positions and claim events still determine which IDs need support. An export cannot supply its own evidence.
+
+The [example input](../examples/centrifuge-requests.json) has `version: 1`, the same decimal `chainId` and `vault` as the claim case, and an array of `receipts`. Provide successful request transactions from the same canonical history before the claims. Each requires `blockHash`, `transactionHash`, `status` and `logs`. Use distinct transaction hashes and keep the original block-wide log indices. Supply at most 4,096 receipts and 16,384 logs overall. The checker cannot determine finality or reconstruct missing history.
+
+- Every recognized deposit or redemption request from the selected vault contributes to its observed ID mode, across controllers. The report shows the first zero and nonzero witnesses when present, including the originating transaction and log index.
+- Only a deposit request for the case's controller supports an ID in this deposit window. An ID observed for another controller or on the redemption side is insufficient.
+- Missing support yields `unresolved` with `requestEvidence.unobserved` and no attributed claims. This can indicate an incomplete history. A concrete contradiction such as mismatched totals still takes precedence.
+- The existence of an earlier ID does not establish fulfillment, price, remaining balance or a link to an individual original order. Supply state observations separately.
+
+See [the Centrifuge example](../interop/centrifuge/README.md) for the difference between a getter argument and an observed ID. A claim-only receipt must exclude same-vault `DepositRequest`, `RedeemRequest` and `Withdraw` logs. Keep earlier request receipts separate.

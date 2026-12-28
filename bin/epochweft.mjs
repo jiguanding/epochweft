@@ -4,7 +4,7 @@ import { load } from '../src/read-json.mjs'
 import { parseArgs } from 'node:util'
 import { reconcile, InputError } from '../src/reconcile.mjs'
 
-const usage = 'Usage: epochweft [--deposit-only] [--erc7540] [--require-ids] [--credits FILE] [--checkpoints FILE] CASE.json'
+const usage = 'Usage: epochweft [--deposit-only] [--erc7540] [--requests FILE] [--require-ids] [--credits FILE] [--checkpoints FILE] CASE.json'
 
 async function main() {
   const { values, positionals, tokens } = parseArgs({
@@ -15,6 +15,7 @@ async function main() {
       credits: { type: 'string' },
       checkpoints: { type: 'string' },
       erc7540: { type: 'boolean' },
+      requests: { type: 'string' },
       'deposit-only': { type: 'boolean' },
       'require-ids': { type: 'boolean' }
     }
@@ -24,13 +25,14 @@ async function main() {
     return 0
   }
   if (positionals.length !== 1) throw new InputError(usage)
-  for (const name of ['credits', 'checkpoints']) {
+  for (const name of ['credits', 'checkpoints', 'requests']) {
     if (tokens.filter(t => t.kind === 'option' && t.name === name).length > 1) {
       throw new InputError('supply --' + name + ' only once')
     }
   }
   const report = reconcile(await load(positionals[0]), {
     erc7540: values.erc7540,
+    requests: values.requests === undefined ? undefined : await load(values.requests),
     depositOnly: values['deposit-only'],
     credits: values.credits === undefined ? undefined : await load(values.credits),
     checkpoints: values.checkpoints === undefined ? undefined : await load(values.checkpoints)

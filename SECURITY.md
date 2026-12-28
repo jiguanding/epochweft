@@ -6,6 +6,8 @@ The receipt and balances are supplied by the caller. Matching inputs can be fabr
 
 The optional Ponder example installs third-party packages in its own directory. It binds its HTTP services to loopback and uses an in-memory test database. The live variant runs local test bytecode and sends mock transactions to an Anvil child process. Use only the pinned test fixture and a trusted toolchain. Keep state dumps and application credentials out of the repository.
 
+Optional source reproductions download upstream code. Inspect pinned sources and use an isolated environment without signing keys. The Centrifuge harness uses a temporary build tree, disables Forge FFI and reads only the auxiliary IR artifact directory through file cheatcodes. The Naryo probe downloads source and build dependencies with pinned digests and invokes the local JDK.
+
 ## Reporting
 
 Use [GitHub private vulnerability reporting](https://github.com/jiguanding/epochweft/security/advisories/new) for a sensitive parser or reporting problem. Include the revision, Node.js version, expected behavior and a small synthetic reproducer. Do not attach secrets or personal data. If the private channel is unavailable, open an issue requesting a confidential contact without revealing the technical details.

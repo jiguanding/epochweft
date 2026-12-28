@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify ID conventions against request events with `--requests`. The [Centrifuge run](interop/centrifuge/README.md) separates controller pools from getter aliases. Missing request evidence withholds attribution. Claim-only inputs now reject same-vault request creation or withdrawal events.
+
 - Added a same-transaction [re-inclusion test](interop/ponder/README.md#same-transaction-different-block) and a separate [Naryo object probe](interop/naryo/README.md).
 - Added an opt-in `--erc7540` request ID check and a `compact` deposit profile. Existing runs keep their original verdict rules.
 
