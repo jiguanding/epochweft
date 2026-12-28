@@ -4,3 +4,5 @@ coverage/
 .env*
 local/
 *.log
+interop/web3j/.gradle/
+interop/web3j/build/

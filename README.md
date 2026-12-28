@@ -2,7 +2,7 @@
 
 Check an asynchronous vault indexer against the receipt that produced its rows and the request balances that actually changed. The checker runs offline. It reads JSON and writes a JSON report.
 
-Consider two partial claims in one transaction. Each consumes 30 units from a different request. An indexer puts the older request first. Both request balances, the number of claims and the shares delivered still reconcile. How would a test catch the swap?
+Consider two partial claims in one transaction. Each consumes 30 units from a different request. The operator claims the newer request first, but the indexer credits the older one first. Both request balances, the number of claims and the shares delivered still reconcile. How would a test catch the swap?
 
 | Receipt log index | Assets, base units | Request in the vault event | Request in the faulty export |
 | --- | ---: | ---: | ---: |
@@ -28,6 +28,25 @@ The first run reports `attributed`. The second returns exit code 1 and identifie
 }
 ```
 
+## When a request appears twice
+
+An approved operator claims 30 USDG three times. The first and third claims draw from the same request. A collector that deduplicates by request ID will lose a credit. A collector that adds both amounts into one row preserves the totals but loses a log occurrence.
+
+| After this claim | Older request | Newer request |
+| --- | ---: | ---: |
+| Before the batch | 100 | 100 |
+| Newer | 100 | 70 |
+| Older | 70 | 70 |
+| Newer again | 70 | 40 |
+
+```sh
+node bin/epochweft.mjs --require-ids \
+  --credits examples/revisit-credits.json \
+  --checkpoints examples/revisit-checkpoints.json examples/revisit.json
+```
+
+Look for three claims at `0x3`, `0x7` and `0xb`, with `checkpointsCompared` equal to 2. The intermediate balances come from contract reads between calls. They can expose a shared ordering error in both streams of ID-bearing events, even when an export copies the same error. A receipt alone cannot supply those reads.
+
 ## Where the evidence stops
 
 Run each case from the repository root. The standard projection deliberately hides the vault-specific events.
@@ -40,7 +59,7 @@ Run each case from the repository root. The standard projection deliberately hid
 | `examples/tied.json` | `unresolved` | Two different call orders in a local EVM produced the same standard events and final balances. |
 | `--credits examples/swapped-credits.json examples/plether.json` | `mismatch` | Request IDs in the supplied export disagree with the two event occurrences. |
 
-The first two cases preserve event payloads from local tests of independent implementations. Block hashes, transaction hashes and log indices are local fixture metadata. No result here establishes production use, an implementation defect or compliance with a standard.
+The Altitude and Plether cases preserve event payloads from local tests of independent implementations. Block hashes, transaction hashes and log indices are local fixture metadata. No result here establishes production use, an implementation defect or compliance with a standard.
 
 ## Use it in a test suite
 
@@ -56,14 +75,16 @@ node bin/epochweft.mjs --require-ids --credits examples/credits.json examples/pl
 | 2 | Totals agree, but `--require-ids` requested attribution that the input cannot establish. |
 | 64 | Invalid, unreadable or unsupported input. |
 
-For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile.mjs). The function accepts the parsed case and an optional `{ credits, depositOnly }` object. Its result uses strings for all token amounts and request IDs. A malformed case throws `InputError`.
+For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile.mjs). The function accepts the parsed case and an optional `{ credits, checkpoints, depositOnly }` object. Its result uses strings for all token amounts and request IDs. A malformed case throws `InputError`.
 
 - [Prepare a case and read the report](docs/usage.md)
 - [Reproduce the observations with Forge](docs/evidence.md)
+- [Cross-check the five example credits with Web3j](interop/web3j/README.md)
+- [Changes since the initial release](CHANGELOG.md)
 - [Contribute a new case](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md)
 
 ## Scope
 
-One successful, claim-only transaction, one vault, one controller and one receiving address per case. Event semantics depend on the selected implementation. The caller supplies the pre- and post-state. EpochWeft does not validate chain finality, independently fetch balances, assess a price or audit a contract.
+One successful, claim-only transaction, one vault, one controller and one receiving address per case. Event semantics depend on the selected implementation. The caller supplies pre- and post-state and, where available, observations between claims. An `attributed` result with `checkpointsCompared: 0` has no independent check of intermediate balances. EpochWeft does not validate chain finality, independently fetch balances, assess a price or audit a contract.
 
 Licensed under [Apache-2.0](LICENSE).

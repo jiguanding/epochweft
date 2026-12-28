@@ -1,0 +1,10 @@
+# Changes
+
+## 0.2.0
+
+- A batch can return to the same request. The [three-claim example](examples/revisit.json) debits 30, 30 and 30 from two requests. Combining the first and last rows preserves totals and loses an occurrence.
+- The Plether reader now checks emission order as well as counts and fields. Reversing only the async IDs previously passed when the two claims had equal amounts. This now produces `LEGACY_ORDER`. The rule is specific to the [tested implementation](docs/evidence.md#plether).
+- Pass `--checkpoints FILE` to compare intermediate balances collected between calls. This catches a shared ordering error in both ID-bearing streams and the export. Reports include `checkpointsCompared`, which is zero by default.
+- An optional [Web3j check](interop/web3j/README.md) decodes both Plether receipts independently and checks matching and deliberately swapped exports.
+- The Altitude case now separates the amount claimed, remaining assets and remaining shares. Its aggregate receipt still shows 15 assets and 14 shares.
+- The CLI rejects duplicate JSON keys and repeated file options. The library rejects unknown options. Existing version 1 cases retain their format. No new runtime dependency is needed for the checker.

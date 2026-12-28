@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: Apache-2.0
+plugins { id 'java' }
+repositories { mavenCentral() }
+
+dependencies {
+    implementation 'org.web3j:abi:6.2.0'
+    implementation 'com.google.code.gson:gson:2.15.0'
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+def exportClaims = tasks.register('exportClaims', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ExportClaims'
+    args file('../../examples'), layout.buildDirectory.dir('exports').get().asFile
+}
+
+def verifyExports = tasks.register('verifyExports', Exec) {
+    dependsOn exportClaims
+    commandLine 'node', 'verify.mjs'
+}
+
+tasks.named('check') { dependsOn verifyExports }

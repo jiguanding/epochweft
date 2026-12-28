@@ -2,7 +2,7 @@
 
 These cases use local tests, mock balances and the pinned source revisions below. The example files contain factual event fields and test inputs. No third-party Solidity source or deployed transaction is included.
 
-**What was measured.** The Altitude and Plether cases copy the emitter, topics and data of every log in the recorded claim window. The pre- and post-state comes from fixture setup, request getters and share balance checks. Their chain ID of 31337 and their block and transaction hashes are synthetic. Log indices start at zero in each local window. The two credit exports are deliberately constructed test inputs, including one faulty export.
+**What was measured.** The Altitude and Plether cases copy the emitter, topics and data of every log in the recorded claim window. The pre- and post-state comes from fixture setup, request getters and share balance checks. Their chain ID of 31337 and their block and transaction hashes are synthetic. Log indices start at zero in each local window. The credit files are constructed reference exports, including a deliberately incorrect one. The [Web3j check](../interop/web3j/README.md) generates separate observations from the receipts. No external indexer supplied these files.
 
 ## Run the independent checks
 
@@ -18,7 +18,7 @@ git clone --filter=blob:none --no-checkout --branch test/batch-attribution-repla
 (
   set -e
   cd "$work/altitude"
-  git checkout --detach c516b6efcb0310e6eeffe17a282068ce6b2bcd45
+  git checkout --detach 1fa94591f69d9c902512795819ccfb2d988f1af1
   git submodule update --init --recursive
   forge test --match-test '^testDepositSpansRequestsAtDifferentEpochPrices' --json -vv > "$work/altitude.json"
 )
@@ -27,37 +27,50 @@ node tools/check-forge.mjs examples/altitude.json "$work/altitude.json" 28
 (
   set -e
   cd "$work/plether"
-  git checkout --detach 5332364ad9d9e2106cd1aed97a40c255c1c0540c
+  git checkout --detach fca28fab7e77acf6a9fe8aa2696568f8e4190f02
   git submodule update --init --recursive
   FOUNDRY_TEST=followup forge test --match-test '^test_BatchAttribution' --json -vv > "$work/plether.json"
+  FOUNDRY_TEST=followup forge test --match-test '^test_RevisitOneEpochInTheSameBatch' --json -vv > "$work/revisit.json"
 )
 node tools/check-forge.mjs examples/plether.json "$work/plether.json" 42
+node tools/check-forge.mjs examples/revisit.json "$work/revisit.json" 42
 ```
 
-Both commands should report an empty `differences` array. The last argument is the number of setup logs **before** the final claim window in that run. The first test emitted 30 logs in total, the last two during the claim. The second emitted 50, the last eight during the batch. These offsets are specific to these fixtures. Inspect a `-vvvv` trace before updating them after any source or toolchain change.
+Each comparison should report an empty `differences` array. The last argument is the number of setup logs **before** the final claim window in that run. The three runs contain 30, 50 and 54 logs respectively. The claim windows cover their last 2, 8 and 12 logs. These offsets are specific to these fixtures. Inspect a `-vvvv` trace before updating them after any source or toolchain change.
 
-The helper checks a single passing test and compares the entire remaining log sequence byte for byte, including emitter and order. It does not extract state from the trace. Review the Solidity assertions for the state checks. The replay's event decoder separately compares event counts and values without an adjacency rule.
+The helper checks a single passing test and compares the entire remaining log sequence byte for byte, including emitter and order. It does not extract state from the trace. Review the Solidity assertions for the state checks. The replay checks each event stream in numeric log-index order. An unrelated log between two claim events does not affect the comparison.
 
 ## Altitude
 
-[Base implementation](https://github.com/AltitudeDP/HedgeFundCore/blob/e67b18bc16aa4ee92ac0f9dd135392d4306b4c41/src/HedgeFund.sol#L451-L496) · [Test in the fork](https://github.com/jiguanding/HedgeFundCore/blob/c516b6efcb0310e6eeffe17a282068ce6b2bcd45/test/HedgeFund.t.sol#L566-L604) · [Case](../examples/altitude.json)
+[Base implementation](https://github.com/AltitudeDP/HedgeFundCore/blob/e67b18bc16aa4ee92ac0f9dd135392d4306b4c41/src/HedgeFund.sol#L451-L496) · [Test in the fork](https://github.com/jiguanding/HedgeFundCore/blob/1fa94591f69d9c902512795819ccfb2d988f1af1/test/HedgeFund.t.sol#L566-L611) · [Case](../examples/altitude.json)
 
-One controller requests 10 and 20 assets in epochs 1 and 3. Another controller occupies epoch 2. The prices for epochs 1 and 3 are 1 and 1.25. A single ordinary deposit claim consumes 10 and 5, transferring 14 shares to a distinct receiver. Epoch 2 stays untouched. The receipt contains one transfer and one aggregate deposit. The two balance deltas show what changed. The event itself supplies no ID.
+One controller requests 10 and 25 assets in epochs 1 and 3. Another controller occupies epoch 2. The prices for epochs 1 and 3 are 1 and 1.25. A single ordinary deposit claim consumes 10 and 5, transferring 14 shares to a distinct receiver. The remaining 20 assets entitle this controller to 16 shares. The controller in epoch 2 still has a claim on one share, bringing the vault total to 17. The receipt contains one transfer and one aggregate deposit. The two balance deltas show what changed. The event itself supplies no ID.
 
 ## Plether
 
-[Base implementation](https://github.com/Plether-Fi/plether-core/blob/5b84a82e8197fa9ba98c39c07eeda4e48067c39f/packages/perps/src/TrancheVault.sol#L1147-L1166) · [Test in the fork](https://github.com/jiguanding/plether-core/blob/5332364ad9d9e2106cd1aed97a40c255c1c0540c/followup/BatchAttribution.t.sol) · [Case](../examples/plether.json)
+[Base implementation](https://github.com/Plether-Fi/plether-core/blob/5b84a82e8197fa9ba98c39c07eeda4e48067c39f/packages/perps/src/TrancheVault.sol#L1147-L1166) · [Test in the fork](https://github.com/jiguanding/plether-core/blob/fca28fab7e77acf6a9fe8aa2696568f8e4190f02/followup/BatchAttribution.t.sol) · [Case](../examples/plether.json)
 
 An approved operator makes two calls in a single batch. Each request starts at 100 USDG. A getter between calls returns 70 for the newer request and 100 for the older one. Both finish at 70. Each claim releases 30,000,000,000 share base units and emits three overlapping views of that claim. The async event supplies the log identity used for individual export rows. Aggregates come only from the base deposits.
+
+The [three-call case](../examples/revisit.json) uses the same two initial positions. The operator claims 30 USDG from epoch 474872, then 474871, then 474872 again. Read the getters in [the test](https://github.com/jiguanding/plether-core/blob/fca28fab7e77acf6a9fe8aa2696568f8e4190f02/followup/BatchAttribution.t.sol#L77-L96) or run it with `-vvvv`. Compare the results with the [checkpoint file](../examples/revisit-checkpoints.json) in base units.
+
+| Completed calls | 474871, older | 474872, newer | Where recorded |
+| ---: | ---: | ---: | --- |
+| 0 | 100000000 | 100000000 | Initial balances |
+| 1 | 100000000 | 70000000 | Checkpoint 1 |
+| 2 | 70000000 | 70000000 | Checkpoint 2 |
+| 3 | 70000000 | 40000000 | Final balances |
+
+Moving the older call to either end leaves both final balances unchanged. If both ID-bearing event streams and the export reflect that same change, the first or second intermediate read still disagrees. The [permutation test](../test/checkpoints.test.mjs) varies both sequences independently and checks all nine combinations. Only the original sequence in both inputs agrees with every observation.
 
 | Signature | Indexed arguments in order | Use |
 | --- | --- | --- |
 | `Deposit(address,address,uint256,uint256)` | controller, receiver | Check aggregate assets and shares. |
-| `DepositSharesClaimed(address,uint256,uint256,uint256)` | controller, epoch | Check the multiplicity of legacy claims. |
+| `DepositSharesClaimed(address,uint256,uint256,uint256)` | controller, epoch | Check the counts and order of legacy claims. |
 | `AsyncDepositSharesClaimed(address,address,uint256,uint256,uint256)` | controller, receiver, epoch | Check request debits and individual credit rows. |
 | `ClaimableDepositRedeemRequest(address,uint256,uint256,address,uint256,uint256)` | controller, deposit ID, redemption ID | Reject a window that also routes entitlements directly into redemption. |
 
-The three claim events each encode assets followed by shares in the data. The Plether profile checks that the receiver is the controller, permits a zero-share acknowledgement, and preserves separate claims against the same request. These rules describe this revision only.
+The three claim events each encode assets followed by shares in the data. The Plether profile checks that the receiver is the controller, permits a zero-share acknowledgement, and preserves separate claims against the same request. The pinned implementation emits the three events in the order listed above. The [ordering test](../test/checkpoints.test.mjs) interleaves the two deposits, two legacy logs and two async logs in all 90 ways that preserve the order within each stream. Only one sequence matches the implementation. These rules describe this revision only.
 
 ## Equal observations
 

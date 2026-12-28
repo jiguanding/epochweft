@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   replay:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     strategy:
       matrix:
@@ -19,3 +19,14 @@ jobs:
           package-manager-cache: false
       - run: node --test test/*.test.mjs
       - run: node bin/epochweft.mjs --require-ids --credits examples/credits.json examples/plether.json
+      - name: Reconcile three claims against independent balances
+        run: >-
+          node bin/epochweft.mjs --require-ids
+          --credits examples/revisit-credits.json
+          --checkpoints examples/revisit-checkpoints.json examples/revisit.json
+      - name: Cross-check both exports with Web3j
+        if: matrix.node == '24'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          gradle --no-daemon --console=plain -p interop/web3j clean check
