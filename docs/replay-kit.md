@@ -4,10 +4,11 @@ Use the source tree and Node.js 22.13 or later. Run from its root. The default c
 
 ```sh
 node tools/check-replays.mjs
+node interop/rounding/orders.mjs
 node --test test/*.test.mjs
 ```
 
-The first command writes a JSON report for two branch replacements. The test suite also checks the [recorded Forge runs](../interop/forge/README.md), [Centrifuge excerpt](../interop/centrifuge/observations.json), [rounded payouts](../interop/rounding/README.md) and [Naryo dispatches](../interop/naryo/README.md). Rebuilding these observations from their original software is optional and separate.
+The first command writes a JSON report for two branch replacements. The second command compares [30 five-call orders](../interop/rounding/README.md#which-intermediate-reads-distinguish-five-claims). The test suite also checks the [recorded Forge runs](../interop/forge/README.md), [Centrifuge excerpt](../interop/centrifuge/observations.json), [rounded payouts](../interop/rounding/README.md) and [Naryo dispatches](../interop/naryo/README.md). Rebuilding these observations from their original software is optional and separate.
 
 ## Read the report
 

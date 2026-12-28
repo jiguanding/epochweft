@@ -37,3 +37,30 @@ bash interop/rounding/replay.sh
 - [Credit control](../../examples/rounded-credits.json). Constructed from the known call schedule, marker offsets and observed balance differences. No external indexer supplied these credits.
 
 The ratios are properties of this reference test. EpochWeft never assumes a conversion rate, chooses a rounding rule or assesses the economic correctness of a payout. The test supports the experimental compact layout and makes no claim about an assigned ERC or deployed vault.
+
+## Which intermediate reads distinguish five claims?
+
+A second experiment holds the amounts and conversion ratio fixed. The controller begins with 20 claimable assets each on IDs 7, 9 and 11. Five calls consume five assets and deliver five shares apiece. IDs 7 and 9 are each used twice, ID 11 once. There are 30 distinct orders. Each finishes with 10, 10 and 15 assets remaining and 25 shares delivered.
+
+```sh
+node interop/rounding/orders.mjs
+```
+
+The [collector](observe.mjs) runs every order in a fresh local VM. It saves the 15-log projection and four balance readings after each call. Each actual log array is hashed before storage. [The archive](schedules.json) stores the common log fields once, alongside each call order, readings and digest. Each reading lists the balances of 7, 9, 11 and the receiver, in that order. A fresh `bash interop/rounding/replay.sh` rebuilds all 30 observations and the separate rounded batch.
+
+The [offline comparison](check-matrix.mjs) reconstructs each log array and compares SHA-256 over its compact UTF-8 JSON representation with the digest recorded at execution. Each log uses the field order `address`, `topics`, `data`, `logIndex`. All cases share a synthetic scope to isolate ordering.
+
+Pair each log array and its constructed credit export with the readings from every run. The 30 original pairs pass. The 870 intentionally crossed pairs must fail at the exact boundaries and request IDs where the measured balances diverge. These 900 comparisons reuse 30 EVM executions.
+
+### What disappears if a read is omitted?
+
+Compare the sequences `7, 7, 9, 11, 9` and `7, 7, 11, 9, 9`.
+
+| After call | First sequence, balances for 7 / 9 / 11 | Second sequence, balances for 7 / 9 / 11 |
+| ---: | --- | --- |
+| 2 | 10 / 20 / 20 | 10 / 20 / 20 |
+| 3 | **10 / 15 / 20** | **10 / 20 / 15** |
+| 4 | 10 / 15 / 15 | 10 / 15 / 15 |
+| 5 | 10 / 10 / 15 | 10 / 10 / 15 |
+
+Only the third intermediate read distinguishes these histories using balances. Removing any one of the four intermediate observations leaves 12 indistinguishable unordered pairs out of 435 possible pairs in this experiment. The [test](../../test/orders.test.mjs) counts these collisions again by grouping the retained readings. This is a property of this fixed batch. It does not set a universal sampling requirement or authorize incomplete checkpoint files.
