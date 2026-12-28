@@ -42,14 +42,20 @@ function checkBlock(members) {
     .filter((m) => m.first !== undefined)
     .sort((a, b) => (a.first < b.first ? -1 : a.first > b.first ? 1 : 0))
   let last = -1n,
-    prior = -1n
+    next = 0n
   for (const tx of ordered) {
     check(tx.first > last, 'overlapping receipt log positions')
     last = tx.last
-    if (tx.transactionIndex !== undefined) {
-      check(tx.transactionIndex > prior, 'transactionIndex conflicts with log order')
-      prior = tx.transactionIndex
+    // Assign an unknown index the earliest available slot. This tests
+    // feasibility without reporting a guessed index as an observation.
+    if (tx.transactionIndex === undefined) {
+      while (indices.has(next)) next++
+      check(next < 1n << 256n, 'no remaining transaction index')
+    } else {
+      check(tx.transactionIndex >= next, 'transactionIndex conflicts with log order')
+      next = tx.transactionIndex
     }
+    next++
   }
 }
 

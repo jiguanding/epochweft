@@ -1,12 +1,14 @@
-# First twelve months
+# Development roadmap
 
-These are targets for discussion with contributors. Each phase has a result another team can check.
+The initial scope is deposit-claim reconciliation. The [compatibility table](docs/compatibility.md) records the tested versions and the limits of current evidence. These milestones describe work the project can verify from public artifacts.
 
-| Period | Work | Evidence of completion |
+| Initial horizon | Current evidence | Next acceptance criterion |
 | --- | --- | --- |
-| Months 1–3 | Ask an indexer maintainer to export claim rows from a local test. Document the mapping from their native identifiers. | A contributor can reproduce both a matching run and the swapped-ID failure from an independently generated export. |
-| Months 4–6 | Extend the [compact marker example](docs/evidence.md#compact-deposit-marker) to repeated partial claims, delegated calls and rounding. | A version-pinned fixture and a negative control run without any chain access. |
-| Months 7–9 | Add a separate redemption checker. Account for shares debited and assets received, including a route that never credits the wallet. | A direct route cannot be counted twice as a deposit payout and a redemption request. |
-| Months 10–12 | Test adapters from two client environments and document compatibility by revision. | The same corpus produces comparable verdicts, with unsupported cases listed explicitly. |
+| Months 1–3 · Indexer reproduction | [Two local Ponder runs](docs/replay-kit.md) include full before and after snapshots. Independent reproduction remains open. | An external operator records their version, export mapping, both snapshots and a failed stale-export control. |
+| Months 4–6 · Second event layout | [Delegation, rounding and repeated partial claims](interop/rounding/README.md) run against the pinned compact reference. | Check another implementation with its own fixture. Document how it associates requests with amounts and how unsupported inputs fail. |
+| Months 7–9 · Redemption | Same-vault withdrawal and direct-redemption logs are outside the current deposit window. | Develop a separate fixture for shares debited, assets delivered and direct routing. Prevent a routed amount from also being counted as a wallet payout. |
+| Months 10–12 · Client interoperability | [Web3j](interop/web3j/README.md) decodes all three projections. [Naryo](interop/naryo/README.md) exercises a confirmation component with controlled lookups. | Reproduce the delayed-invalidation case with a running subscriber. Save the dispatch stream and the actual database snapshot separately. |
 
-The first integration question is whether an exporter can retain a block-scoped log identity for each claim. If it cannot, record the loss of information before writing an adapter.
+## First useful external result
+
+A partial export is informative. If an indexer retains only a transaction key, identify where it loses the original block hash. If it emits only finalized events, document that policy. Do not fabricate an earlier branch. [Report a run or a limitation](https://github.com/jiguanding/epochweft/issues/new?template=replay.md).

@@ -1,6 +1,6 @@
 {
   "name": "epochweft",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Replay asynchronous vault deposit claims against receipts, request balances and indexer rows.",
   "private": true,
   "type": "module",
@@ -10,6 +10,8 @@
   "bin": { "epochweft": "./bin/epochweft.mjs", "epochweft-table": "./bin/epochweft-table.mjs" },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "replays": "node tools/check-replays.mjs",
+    "orders": "node interop/rounding/orders.mjs",
     "demo": "node bin/epochweft.mjs --require-ids --credits examples/revisit-credits.json --checkpoints examples/revisit-checkpoints.json examples/revisit.json"
   }
 }

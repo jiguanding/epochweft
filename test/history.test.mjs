@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { readFileSync } from 'node:fs'
+import { checkHistory } from '../src/history.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { reconcile, InputError } from 'epochweft'
@@ -187,4 +188,73 @@ test('detect overlapping ranges even with no duplicated log index', () => {
   for (const l of a.receipt.logs.slice(3)) l.logIndex = hex(Number(l.logIndex) + 10)
   for (const l of b.receipt.logs) l.logIndex = hex(Number(l.logIndex) + 5)
   assert.throws(() => reconcileTable(table([{ sample: a }, { sample: b }]), []), /overlapping/)
+})
+
+test('partial transaction coordinates must leave room for every preceding receipt', () => {
+  const sample = read('centrifuge')
+  const requests = read('centrifuge-requests')
+  const claim = sample.receipt
+  claim.transactionIndex = '0x0'
+  assert.throws(() => reconcile(sample, { requests }), /conflicts with log order/)
+  claim.transactionIndex = '0x1'
+  assert.equal(reconcile(sample, { requests }).requestEvidence.earlierReceipts, 1)
+  // Another transaction with no emitted logs still occupies transaction 0.
+  requests.receipts.push({
+    blockHash: claim.blockHash,
+    transactionHash: word(72),
+    transactionIndex: '0x0',
+    status: '0x1',
+    logs: [],
+  })
+  assert.throws(() => reconcile(sample, { requests }), /conflicts with log order/)
+  claim.transactionIndex = '0x2'
+  assert.equal(reconcile(sample, { requests }).verdict, 'aggregate-only')
+})
+
+test('incomplete indices cannot squeeze a third transaction between adjacent known indices', () => {
+  const sample = read('centrifuge')
+  const requests = read('centrifuge-requests')
+  const [r] = requests.receipts
+  const latest = r.logs.pop()
+  r.transactionIndex = '0xa'
+  requests.receipts.push({
+    blockHash: r.blockHash,
+    transactionHash: word(99),
+    status: '0x1',
+    logs: [latest],
+  })
+  sample.receipt.transactionIndex = '0xb'
+  assert.throws(() => reconcile(sample, { requests }), /conflicts with log order/)
+  sample.receipt.transactionIndex = '0xc'
+  assert.equal(reconcile(sample, { requests }).requestEvidence.earlierReceipts, 2)
+})
+
+test('unknown transaction slots agree with exhaustive placement on small blocks', () => {
+  // Three projected receipts. Known indices are at most 3, so no valid
+  // placement needs an index above 6. A silent transaction can reserve a slot.
+  const choices = [undefined, 0, 1, 2, 3]
+  const assignments = []
+  for (let a = 0; a <= 4; a++)
+    for (let b = a + 1; b <= 5; b++) for (let c = b + 1; c <= 6; c++) assignments.push([a, b, c])
+  let checked = 0
+  for (const a of choices)
+    for (const b of choices)
+      for (const c of choices)
+        for (const silent of choices) {
+          const known = [a, b, c]
+          const valid = assignments.some(
+            (slots) => !slots.includes(silent) && known.every((n, i) => n === undefined || n === slots[i])
+          )
+          const history = known.map((n, i) => ({
+            first: BigInt(i),
+            last: BigInt(i),
+            blockHash: word(1),
+            transactionIndex: n === undefined ? undefined : BigInt(n),
+          }))
+          if (silent !== undefined) history.push({ blockHash: word(1), transactionIndex: BigInt(silent) })
+          if (valid) assert.doesNotThrow(() => checkHistory(history))
+          else assert.throws(() => checkHistory(history), InputError)
+          checked++
+        }
+  assert.equal(checked, 625)
 })

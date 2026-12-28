@@ -2,6 +2,8 @@
 
 Check an asynchronous vault indexer against the receipt that produced its rows and the request balances that actually changed. The checker runs offline. It reads JSON and writes a JSON report.
 
+[Run the offline kit](docs/replay-kit.md) · [Prepare your own case](docs/usage.md) · [Check a database export](docs/active-tables.md) · [Tested versions](docs/compatibility.md)
+
 Consider two partial claims in one transaction. Each consumes 30 units from a different request. The operator claims the newer request first, but the indexer credits the older one first. Both request balances, the number of claims and the shares delivered still reconcile. How would a test catch the swap?
 
 | Receipt log index | Assets, base units | Request in the vault event | Request in the faulty export |
@@ -113,7 +115,7 @@ Run each case from the repository root. The standard projection deliberately hid
 | `examples/tied.json` | `unresolved` | Two different call orders in a local EVM produced the same standard events and final balances. |
 | `--credits examples/swapped-credits.json examples/plether.json` | `mismatch` | Request IDs in the supplied export disagree with the two event occurrences. |
 
-The Altitude and Plether cases preserve event payloads from local tests of independent implementations. Block hashes, transaction hashes and log indices are local fixture metadata. No result here establishes production use, an implementation defect or compliance with a standard.
+The Altitude, Centrifuge and Plether cases preserve event payloads from local tests of independent implementations. Block hashes, transaction hashes and log indices are local fixture metadata. No result here establishes production use, an implementation defect or compliance with a standard.
 
 ## Use it in a test suite
 

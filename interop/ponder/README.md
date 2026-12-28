@@ -46,7 +46,7 @@ node inclusion-check.mjs /path/to/before.json /path/to/after.json
 
 Inspect `reports/inclusion-replay/result.json` after a fresh run. Expect three rows on each branch and zero old rows in the active replacement view. The same transaction and index key may be updated in place. Reusing the first export for both arguments must fail on `CREDIT_SCOPE` for `blockHash` alone (exit 1). A mixed table or all six rows fails too. Missing block identity makes inclusion inconclusive (exit 2). Preserve each original block hash. Substituting a fresh hash from an RPC lookup would defeat this control.
 
-[Report a fresh run](https://github.com/jiguanding/epochweft/issues/new?template=replay.md) with a version and the result of the stale control. A rerun of supplied JSON alone is a checker test. The [Naryo probe](../naryo/README.md) exercises an event model separately.
+[Report a fresh run](https://github.com/jiguanding/epochweft/issues/new?template=replay.md) with a version and the result of the stale control. A rerun of supplied JSON alone is a checker test. The [Naryo probe](../naryo/README.md) separately runs an event model and its confirmation trigger with controlled lookups.
 
 ## Try a different indexer
 

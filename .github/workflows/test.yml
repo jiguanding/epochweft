@@ -24,7 +24,7 @@ jobs:
           node bin/epochweft.mjs --require-ids
           --credits examples/revisit-credits.json
           --checkpoints examples/revisit-checkpoints.json examples/revisit.json
-      - name: Cross-check both exports with Web3j
+      - name: Cross-check all three event layouts with Web3j
         if: matrix.node == '24'
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
