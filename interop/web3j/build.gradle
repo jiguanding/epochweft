@@ -21,3 +21,24 @@ def verifyExports = tasks.register('verifyExports', Exec) {
 }
 
 tasks.named('check') { dependsOn verifyExports }
+
+tasks.register('decodeCase', JavaExec) {
+    description = 'Decode one local EpochWeft case with Web3j'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ExportClaims'
+    def input = providers.gradleProperty('caseFile')
+    def target = layout.buildDirectory.dir('selected-case')
+    doFirst {
+        if (!input.isPresent()) throw new GradleException('Pass -PcaseFile=/absolute/path/to/case.json')
+        args '--case', file(input.get()), target.get().asFile
+    }
+}
+
+def compareReaders = tasks.register('compareReaders', Exec) {
+    dependsOn classes
+    doFirst {
+        commandLine 'node', 'controls.mjs', new File(System.getProperty('java.home'), 'bin/java').absolutePath,
+            sourceSets.main.runtimeClasspath.asPath
+    }
+}
+tasks.named('check') { dependsOn compareReaders }

@@ -50,6 +50,7 @@ flowchart LR
 | [Centrifuge controller pools](interop/centrifuge/README.md) | Local v3.3.0 integration deployment | Distinguish emitted request IDs from successful balance queries |
 | [Compact batch](docs/evidence.md#compact-deposit-marker) | Experimental EVM reference vector | A second way to identify a request |
 | [Ponder snapshots](interop/ponder/README.md#same-transaction-different-block) | Local indexer, two competing Anvil blocks | Whether any active row still points to the old block |
+| [Web3j adapter](interop/web3j/README.md#decode-your-own-case) | A separate Java ABI decoder | Compare event projections from any supported local case |
 | [Naryo confirmations](interop/naryo/README.md#what-happens-when-invalidation-arrives-late) | Pinned Java trigger, simulated receipt lookups | How to keep a replacement when the old inclusion is invalidated later |
 
 Independent indexer reports are welcome. [Record a fresh run](https://github.com/jiguanding/epochweft/issues/new?template=replay.md) with the software revision and both exports.
