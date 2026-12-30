@@ -1,0 +1,59 @@
+name: Data integrations
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - name: Compare the recorded activity projection and three-block export
+        run: |
+          node interop/centrifuge/mainnet/check.mjs
+          node bin/epochweft-window.mjs --summary examples/window/reference.json examples/window/ponder.json
+      - name: Read-only PostgreSQL query in a disposable container
+        run: python interop/sql/exercise.py postgres
+      - name: Install isolated SQL test dependencies
+        run: python -m pip install --only-binary=:all: duckdb==1.5.3 chdb-core==26.12.0 jsonschema==4.25.1
+      - name: Validate the three input layouts
+        run: python interop/sql/validate_schema.py
+      - name: DuckDB projection
+        run: python interop/sql/exercise.py duckdb
+      - name: ClickHouse JSONEachRow projection through chDB
+        run: python interop/sql/exercise.py clickhouse
+  historical-balances:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - name: Prepare the fixed rotki test environment
+        run: |
+          python -m pip install --only-binary=:all: uv==0.14.0
+          work="$RUNNER_TEMP/rotki"
+          git init -q "$work"
+          git -C "$work" remote add origin https://github.com/rotki/rotki.git
+          git -C "$work" sparse-checkout init --cone
+          git -C "$work" sparse-checkout set rotkehlchen
+          git -C "$work" fetch --depth=1 --filter=blob:none origin 9a70600da86030d555ac003d96c7adc9e283ade5
+          git -C "$work" checkout --detach FETCH_HEAD
+          cd "$work"
+          uv sync --python 3.14t --frozen --no-install-project --no-default-groups --group dev
+      - name: Compare six isolated histories without network access
+        run: |
+          python interop/rotki/run.py "$RUNNER_TEMP/rotki" --csv > "$RUNNER_TEMP/actual.csv"
+          diff -u interop/rotki/observations.csv "$RUNNER_TEMP/actual.csv"
