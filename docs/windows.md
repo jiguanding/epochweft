@@ -65,3 +65,18 @@ node bin/epochweft-window.mjs --summary examples/window/reference.json examples/
 ```
 
 The result is scoped to these three heights and this vault. Even a perfect net share reconciliation could miss both events.
+
+## Rebuild a short reference from another node
+
+Use [the selection file](../examples/window/plan.json) as a template. Choose the end hash under your own confirmation policy. The capture helper accepts at most 64 heights per invocation and one vault. It reads an operator-supplied archive RPC only if you pass `--rpc` and set `EPOCHWEFT_RPC_URL`. The provider sees the vault and requested heights. Requests may consume provider quota. Run in a private working directory if the scope is sensitive.
+
+```sh
+set -eu
+work=$(mktemp -d)
+node tools/read-window.mjs --rpc examples/window/plan.json > "$work/reference.json"
+node bin/epochweft-window.mjs --summary "$work/reference.json" examples/window/ponder.json
+```
+
+The reader checks the chain ID, every height, parent links and the end hash. For each block it compares transaction hashes against the entire receipt list and walks all log positions. It then asks for a block-hash-filtered log projection of the vault's Deposit and Withdraw events. Only agreeing projections produce a reference. Both responses come from the same provider. No consensus checks, receipt trie proofs or historical state reads are performed by this helper. The reader expects modern receipts with status fields and standard Ethereum log ordering.
+
+Do not let a failed capture overwrite a known-good file. Use a fresh path and check the exit code. The [CI guide](ci.md) shows how to compare an already prepared pair without network access.

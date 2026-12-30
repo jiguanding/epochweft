@@ -2,6 +2,7 @@
 // Read only the two fixed mainnet examples. No RPC unless --rpc is explicit.
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
+import { archiveRpc } from '../../../src/archive-rpc.mjs'
 import { readDocument } from '../../../src/read-json.mjs'
 
 const deposit = '0xdcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7'
@@ -116,25 +117,11 @@ export async function rebuild(rpc, anchor) {
 }
 
 async function run() {
-  const url = new URL(process.env.EPOCHWEFT_RPC_URL)
-  assert.ok(url.protocol === 'https:' ||
-    (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))
-  let id = 0
-  const rpc = async (method, params) => {
-    const request = { jsonrpc: '2.0', id: ++id, method, params }
-    const res = await fetch(url, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      redirect: 'error', body: JSON.stringify(request), signal: AbortSignal.timeout(30000),
-    })
-    if (!res.ok) throw Error('RPC unavailable')
-    const reply = await res.json()
-    if (reply.id !== id || reply.error || reply.result == null) throw Error('RPC unavailable')
-    return reply.result
-  }
+  const { request: rpc, calls } = archiveRpc(process.env.EPOCHWEFT_RPC_URL)
   assert.equal(await rpc('eth_chainId', []), '0x1')
   const { value, sha256 } = await readDocument(new URL('./cases.json', import.meta.url))
   for (const anchor of value) assert.deepEqual(await rebuild(rpc, anchor), anchor)
-  console.log(JSON.stringify({ result: 'rpc-match', blocks: value.length, sha256, calls: id }))
+  console.log(JSON.stringify({ result: 'rpc-match', blocks: value.length, sha256, calls: calls() }))
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
