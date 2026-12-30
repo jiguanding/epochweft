@@ -4,6 +4,8 @@ Check an asynchronous vault indexer against the receipt that produced its rows a
 
 [Run the offline kit](docs/replay-kit.md) · [Prepare your own case](docs/usage.md) · [Check a database export](docs/active-tables.md) · [Tested versions](docs/compatibility.md)
 
+For a closed block interval, [compare a vault flow export](docs/windows.md) with a separately prepared list of ERC-4626 events. The experimental window command checks persisted block hashes, empty-block progress and raw amounts. It makes no request-level inference. The original claim checker below keeps its claim-only scope.
+
 Consider two partial claims in one transaction. Each consumes 30 units from a different request. The operator claims the newer request first, but the indexer credits the older one first. Both request balances, the number of claims and the shares delivered still reconcile. How would a test catch the swap?
 
 | Receipt log index | Assets, base units | Request in the vault event | Request in the faulty export |

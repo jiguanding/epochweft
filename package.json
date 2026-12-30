@@ -6,8 +6,8 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": { "node": ">=22.13" },
-  "exports": { ".": "./src/reconcile.mjs", "./table": "./src/table.mjs" },
-  "bin": { "epochweft": "./bin/epochweft.mjs", "epochweft-table": "./bin/epochweft-table.mjs" },
+  "exports": { ".": "./src/reconcile.mjs", "./table": "./src/table.mjs", "./window": "./src/window.mjs" },
+  "bin": { "epochweft": "./bin/epochweft.mjs", "epochweft-table": "./bin/epochweft-table.mjs", "epochweft-window": "./bin/epochweft-window.mjs" },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "replays": "node tools/check-replays.mjs",
