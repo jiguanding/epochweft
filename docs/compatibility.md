@@ -1,6 +1,15 @@
 # Tested inputs and limitations
 
-These are local observations for EpochWeft 0.3.0. A version identifies the software used to produce or read an example. It does not establish support for other revisions, production use or review by that project's maintainers.
+These are local observations through EpochWeft 0.4.0. A version identifies the software used to produce or read an example. It does not establish support for other revisions, production use or review by that project's maintainers.
+
+## Closed intervals and position history
+
+| Input or engine | What we checked | Limits |
+| --- | --- | --- |
+| [Three Ethereum heights](../examples/window/README.md) | Receipt selection and a local Ponder 0.18.10 export, including empty heights | One sUSDS transaction with two events. Progress is part of the export. |
+| [Centrifuge public API v4](../interop/centrifuge/mainnet/README.md) | Two selected transactions, three claims, two incoming annotations, transfer logs and historical balances | Account and time filters, no universal annotation policy inferred |
+| [rotki 9a70600](../interop/rotki/README.md) | Actual historical processor and test database, six controlled histories | Our event mapping and CSV, no production decoder or user database |
+| [PostgreSQL 17.12, DuckDB 1.5.3 and ClickHouse 26.12.1.1](../interop/sql/README.md) | The same 20 controls against the actual export queries | Disposable PostgreSQL, embedded DuckDB and chDB. No distributed warehouse was tested. |
 
 ## Vault evidence
 

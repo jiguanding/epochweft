@@ -1,10 +1,30 @@
 # EpochWeft
 
-Check an asynchronous vault indexer against the receipt that produced its rows and the request balances that actually changed. The checker runs offline. It reads JSON and writes a JSON report.
+Check whether a vault indexer recorded the right events, attributed a claim to the right request and kept the right rows after a block replacement. Compare the evidence your system actually stores. A closing balance can agree even when a round trip is missing.
 
-[Run the offline kit](docs/replay-kit.md) · [Prepare your own case](docs/usage.md) · [Check a database export](docs/active-tables.md) · [Tested versions](docs/compatibility.md)
+[Mainnet examples](interop/centrifuge/mainnet/README.md) · [SQL exports](interop/sql/README.md) · [GitHub Action](docs/ci.md) · [Claim inputs](docs/usage.md) · [Tested versions](docs/compatibility.md)
 
-For a closed block interval, [compare a vault flow export](docs/windows.md) with a separately prepared list of ERC-4626 events. The experimental window command checks persisted block hashes, empty-block progress and raw amounts. It makes no request-level inference. The original claim checker below keeps its claim-only scope.
+## Four activities and two credits
+
+In [one Ethereum transaction](https://etherscan.io/tx/0x852756f7e5f2d3ed96e411bf4efccce0f60c3606e9921caa8969d0662e848eb0#eventlog), the Centrifuge API showed a claim and an incoming transfer for each of two pools. Each share balance rose once. In [another transaction](https://etherscan.io/tx/0xf3e8947f52726739412e59dbec39835b8969b860b56cdabbad97aef4aff70d25#eventlog), shares arrived and left in the same transaction. Dropping both movements leaves the apparent closing balance unchanged.
+
+Try two offline checks on Node.js 22.13 or newer. Neither command needs an install, RPC credentials or a wallet.
+
+```sh
+node interop/centrifuge/mainnet/check.mjs --pair --details
+node bin/epochweft-window.mjs --summary examples/window/reference.json examples/window/ponder.json
+```
+
+The first compares four activity rows with the recorded share movements. The second checks two sUSDS events and progress at all three heights in a block interval. [Rebuild the observations from another source](interop/centrifuge/mainnet/README.md#reproduce-from-a-separate-source) or [build the compact kit](tools/mainnet-quickstart.md) with `python3 tools/mainnet-kit.py mainnet.zip`.
+
+| Question | Entry point | Evidence limit |
+| --- | --- | --- |
+| Did the export retain every selected vault flow? | [Closed interval](docs/windows.md) · [PostgreSQL, DuckDB, ClickHouse](interop/sql/README.md) | Agreement with a supplied reference, at event or owner-total level |
+| Which request funded this payment? | [Single claim transaction](docs/usage.md) | Requires identifying evidence at the request level |
+| Did a stale inclusion survive a reorg? | [Active table](docs/active-tables.md) · [Offline replay kit](docs/replay-kit.md) | Stored block identity and the selected snapshots |
+| Can the activity history explain account holdings? | [Centrifuge example](interop/centrifuge/mainnet/README.md) · [rotki experiment](interop/rotki/README.md) | Selected events and account balances under an explicit event mapping |
+
+## Can two equal claims be swapped?
 
 Consider two partial claims in one transaction. Each consumes 30 units from a different request. The operator claims the newer request first, but the indexer credits the older one first. Both request balances, the number of claims and the shares delivered still reconcile. How would a test catch the swap?
 
@@ -36,7 +56,7 @@ For an indexer export spanning multiple transactions, [check the full active tab
 
 For the [offline replay kit](docs/replay-kit.md), run `node tools/check-replays.mjs`. It checks four recorded table snapshots, then restores each possible nonempty subset of stale rows as a control. You can supply your own exports.
 
-## Where the evidence comes from
+## How the claim comparison works
 
 ```mermaid
 flowchart LR
@@ -117,9 +137,9 @@ Run each case from the repository root. The standard projection deliberately hid
 | `examples/tied.json` | `unresolved` | Two different call orders in a local EVM produced the same standard events and final balances. |
 | `--credits examples/swapped-credits.json examples/plether.json` | `mismatch` | Request IDs in the supplied export disagree with the two event occurrences. |
 
-The Altitude, Centrifuge and Plether cases preserve event payloads from local tests of independent implementations. Block hashes, transaction hashes and log indices are local fixture metadata. No result here establishes production use, an implementation defect or compliance with a standard.
+The Altitude, Centrifuge zero-ID and Plether claim cases above use local executions of independent implementations. Their transaction and block metadata are local. The separately labelled mainnet samples retain public chain identifiers. No result here establishes production use, an implementation defect or compliance with a standard.
 
-## Use it in a test suite
+## Test the claim command
 
 ```sh
 node --test test/*.test.mjs
@@ -143,6 +163,8 @@ For a JavaScript test, import `reconcile` from [src/reconcile.mjs](src/reconcile
 
 ## Scope
 
-One successful, claim-only transaction, one vault, one controller and one receiving address per case. Event semantics depend on the selected implementation. The caller supplies pre- and post-state and, where available, observations between claims. An `attributed` result with `checkpointsCompared: 0` has no independent check of intermediate balances. EpochWeft does not validate chain finality, independently fetch balances, assess a price or audit a contract.
+The original claim command checks one successful claim-only transaction, one vault, one controller and one receiving address per case. Event semantics depend on the selected implementation. The caller supplies pre- and post-state and, where available, observations between claims. An `attributed` result with `checkpointsCompared: 0` has no independent check of intermediate balances. The event-window command works across a bounded range and does not attribute request IDs. The optional archive readers require an explicit flag and a provider selected by the operator. An RPC response cannot establish chain finality or authenticate the source. No result here establishes price, beneficial ownership or contract safety.
+
+[Report an independent comparison](https://github.com/jiguanding/epochweft/issues/new?template=window.md) with the revision, source you supplied, outcome and negative control. Keep private exports and credentials out of public issues.
 
 Licensed under [Apache-2.0](LICENSE).

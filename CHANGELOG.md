@@ -1,5 +1,19 @@
 # Changes
 
+## 0.4.0
+
+### Compare a complete event interval
+
+- [Check a closed range](docs/windows.md) against a separate reference. The new `epochweft-window` CLI and `epochweft/window` library keep individual events and grouped owner totals distinct. A gap in progress suppresses an unsupported missing-row conclusion, while an observed contradiction still fails.
+- Use [the optional archive reader](tools/read-window.mjs) to reconstruct a short selection from block receipts and hash-filtered logs. The offline comparator remains dependency-free. Existing transaction and active-table inputs are unchanged.
+- [PostgreSQL, DuckDB and ClickHouse](interop/sql/README.md) can supply the same NDJSON export. The [GitHub Action](docs/ci.md) requires event-level agreement and only prints summary data. A [JSON Schema](docs/window.schema.json) describes the three document shapes.
+
+### Reconcile activity with movements
+
+- [Two selected Centrifuge transactions](interop/centrifuge/mainnet/README.md) illustrate when four activity rows represent two credits, and when a credit leaves no closing balance. Compare a fresh v4 query or read the same public blocks from an archive node.
+- [Six rotki scenarios](interop/rotki/README.md) load an explicit event mapping into a pinned historical balance processor. The comparison retains absent history, an empty positive-balance result and extra or missing movements as separate observations.
+- These are project-run comparisons. A matching fixture does not establish adoption or third-party replication.
+
 ## 0.3.0
 
 ### Reconcile more than one transaction

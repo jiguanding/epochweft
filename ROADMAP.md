@@ -9,6 +9,10 @@ The initial scope is deposit-claim reconciliation. The [compatibility table](doc
 | Months 7–9 · Redemption | Same-vault withdrawal and direct-redemption logs are outside the current deposit window. | Develop a separate fixture for shares debited, assets delivered and direct routing. Prevent a routed amount from also being counted as a wallet payout. |
 | Months 10–12 · Client interoperability | [Web3j](interop/web3j/README.md) decodes all three projections. [Naryo](interop/naryo/README.md) exercises a confirmation component with controlled lookups. | Reproduce the delayed-invalidation case with a running subscriber. Save the dispatch stream and the actual database snapshot separately. |
 
+## Short interval pilot
+
+The [window comparison](docs/windows.md) checks ordinary Deposit and Withdraw occurrences without inferring which asynchronous redemption request they consumed. That question remains in the redemption milestone. The [two-pool case](interop/centrifuge/mainnet/README.md) and [account experiment](interop/rotki/README.md) now have local reproductions. The next useful report would come from an independent query or a wallet with its own event mapping. Please record the specific source, revision and control that ran. A documentation clarification and a deployed integration count as different outcomes.
+
 ## First useful external result
 
 A partial export is informative. If an indexer retains only a transaction key, identify where it loses the original block hash. If it emits only finalized events, document that policy. Do not fabricate an earlier branch. [Report a run or a limitation](https://github.com/jiguanding/epochweft/issues/new?template=replay.md).

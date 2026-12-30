@@ -1,7 +1,7 @@
 {
   "name": "epochweft",
-  "version": "0.3.0",
-  "description": "Replay asynchronous vault deposit claims against receipts, request balances and indexer rows.",
+  "version": "0.4.0",
+  "description": "Reconcile vault events, request balances and stored indexer rows across transactions and block replacements.",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -10,6 +10,8 @@
   "bin": { "epochweft": "./bin/epochweft.mjs", "epochweft-table": "./bin/epochweft-table.mjs", "epochweft-window": "./bin/epochweft-window.mjs" },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "window": "node bin/epochweft-window.mjs --summary examples/window/reference.json examples/window/ponder.json",
+    "mainnet": "node interop/centrifuge/mainnet/check.mjs --pair --details",
     "replays": "node tools/check-replays.mjs",
     "orders": "node interop/rounding/orders.mjs",
     "demo": "node bin/epochweft.mjs --require-ids --credits examples/revisit-credits.json --checkpoints examples/revisit-checkpoints.json examples/revisit.json"

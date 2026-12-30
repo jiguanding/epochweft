@@ -32,6 +32,21 @@ jobs:
         env:
           RESULT: ${{ steps.example.outputs.verdict }}
         run: test "$RESULT" = match
+      - name: Build and replay the small public kit
+        run: |
+          python tools/mainnet-kit.py "$RUNNER_TEMP/epochweft-mainnet.zip"
+          cd "$RUNNER_TEMP"
+          unzip -q epochweft-mainnet.zip
+          cd epochweft-mainnet
+          sha256sum -c SHA256SUMS
+          node --test test/*.test.mjs
+      - name: Attach the checked mainnet kit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: ${{ runner.temp }}/epochweft-mainnet.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
       - name: Read-only PostgreSQL query in a disposable container
         run: python interop/sql/exercise.py postgres
       - name: Install isolated SQL test dependencies
