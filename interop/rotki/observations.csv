@@ -1,0 +1,16 @@
+block,case,share_or_cash,opening_raw,onchain_closing_raw,returned_raw,bucket,delta_if_absent_as_zero,missing_logs,extra_logs
+26565405,movements,USDC,1000,1000,1000,present,0,,
+26565405,movements,JAAA,0,94428576164,94428576164,present,0,,
+26565405,movements,JTRSY,0,88976165152,88976165152,present,0,,
+26644644,movements,USDC,0,0,,no-positive-row,0,,
+26644644,movements,SISF,0,0,,no-positive-row,0,,
+26565405,also-credit-claim,USDC,1000,1000,1000,present,0,,
+26565405,also-credit-claim,JAAA,0,94428576164,188857152328,present,94428576164,,349
+26565405,also-credit-claim,JTRSY,0,88976165152,177952330304,present,88976165152,,353
+26644644,omit-debit,USDC,0,0,,no-positive-row,0,,
+26644644,omit-debit,SISF,0,0,101769883478721272573788,present,101769883478721272573788,27,
+26644644,omit-both,USDC,0,0,,no-history,0,,
+26644644,omit-both,SISF,0,0,,no-history,0,20 27,
+26565405,foreign-account,USDC,1000,1000,1000,present,0,,
+26565405,foreign-account,JAAA,0,94428576164,94428576164,present,0,,
+26565405,foreign-account,JTRSY,0,88976165152,88976165152,present,0,,

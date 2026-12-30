@@ -43,3 +43,5 @@ A useful negative control is to exchange only the two `DEPOSIT_CLAIMED.tokenAmou
 The observations were collected on 2026-12-30 using Ethereum mainnet RPC and the [v4 public GraphQL endpoint](https://api-v4-main.cfg.embrio.tech/graphql) selected by the [SDK](https://github.com/centrifuge/sdk/blob/ceb8d8363e1269b30693a2585683cd2a4121d8c8/packages/sdk/src/Centrifuge.ts#L234-L255). We also ran the [unmodified SDK query adapter](https://github.com/centrifuge/sdk/blob/ceb8d8363e1269b30693a2585683cd2a4121d8c8/packages/queries/src/graphql/public-api.ts#L1691-L1775) locally. The command in this directory reads the API format directly. The chain reader was checked against [dRPC](https://eth.drpc.org). The input data was selected after observation.
 
 A consistent RPC response does not authenticate consensus, state proofs or beneficial ownership. Both examples have the same event sender and owner. The sample cannot distinguish selection rules for those roles. No API defect, independent operator run or adoption is implied.
+
+The [rotki experiment](../../rotki/README.md) checks historical balances using the same observations and a separately supplied event mapping.

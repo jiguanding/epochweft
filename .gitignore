@@ -6,3 +6,7 @@ local/
 *.log
 interop/web3j/.gradle/
 interop/web3j/build/
+
+# Local integration runs
+__pycache__/
+.pytest_cache/
