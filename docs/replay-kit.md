@@ -10,6 +10,8 @@ node --test test/*.test.mjs
 
 The first command writes a JSON report for two branch replacements. The second command compares [30 five-call orders](../interop/rounding/README.md#which-intermediate-reads-distinguish-five-claims). The test suite also checks the [recorded Forge runs](../interop/forge/README.md), [Centrifuge excerpt](../interop/centrifuge/observations.json), [rounded payouts](../interop/rounding/README.md) and [Naryo dispatches](../interop/naryo/README.md). Rebuilding these observations from their original software is optional and separate.
 
+For a separate check of replacement and disappearance, run the [SQLite subscriber example](../interop/naryo/README.md#check-a-subscriber-with-sqlite) with Python 3.9+. It compares three deletion policies across 42 delivery schedules.
+
 ## Read the report
 
 | Case | What changes | If all original rows are reused |

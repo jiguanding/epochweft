@@ -24,6 +24,9 @@ jobs:
           node bin/epochweft.mjs --require-ids
           --credits examples/revisit-credits.json
           --checkpoints examples/revisit-checkpoints.json examples/revisit.json
+      - name: Check both invalidation cases across 42 SQLite delivery schedules
+        if: matrix.node == '24'
+        run: python3 interop/naryo/replay_sql.py
       - name: Cross-check all three event layouts with Web3j
         if: matrix.node == '24'
         run: |

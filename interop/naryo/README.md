@@ -40,6 +40,28 @@ The [adapter](stream.mjs) starts with three unconfirmed records supplied by the 
 
 Expect three active claims for the replacement and zero for the missing receipt. The report also includes a deliberate negative control. A test consumer that deletes by event key alone loses all three replacements. The separate snapshot check catches those omissions. That consumer is part of EpochWeft.
 
+### Check a subscriber with SQLite
+
+Why test disappearance as well as replacement? A consumer that ignores every invalidation can still show the right table after a replacement. Each confirmation has already overwritten an old row. When the transaction disappears there is no confirmation to overwrite it.
+
+Run [the SQLite replay](replay_sql.py) from the repository root with Python 3.9+ and the standard sqlite3 module. It reads the pinned trace and two recorded Ponder snapshots offline.
+
+```sh
+python3 interop/naryo/replay_sql.py
+```
+
+The table starts with three original rows. Each key is a transaction hash and log index within a single chain and vault. A confirmation replaces the stored block hash. The comparison checks every final key and block hash. The target for replacement is the recorded three-row projection. For disappearance the target is empty by construction.
+
+| Local consumer policy | Replacement matches | Disappearance matches |
+| --- | ---: | ---: |
+| Delete only if the stored block hash matches the invalidated inclusion | 36/36 | 6/6 |
+| Delete by transaction hash and log index alone | 0/36 | 6/6 |
+| Ignore invalidations | 36/36 | 0/6 |
+
+The last two policies are deliberate controls. Each tick has six possible orders for three messages. Replacement has two ticks with messages, giving 6 × 6 schedules. Disappearance has one. We permute within ticks and preserve tick order. All 42 schedules use recorded inputs. These are synthetic delivery orders for a local consumer, with no claim about live Naryo scheduling, subscriber storage or independent reproduction.
+
+To compare a different subscriber, report the versions, finality policy and the stored block hashes at indices 3, 7 and 11 after each case. Capture the full active table before filtering by block hash. If the first branch never reached the subscriber, report that difference.
+
 ### Regenerate the Java trace
 
 ```sh
