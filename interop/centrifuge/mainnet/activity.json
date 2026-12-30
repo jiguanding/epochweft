@@ -1,0 +1,80 @@
+{
+  "data": {
+    "h26565405": {
+      "nodes": [
+        {
+          "account": "0xccf2daba8bb04a232a2fda0d01010d4ef6c69b85",
+          "createdAt": "2026-12-05T17:15:23.000000+00:00",
+          "type": "TRANSFER_IN",
+          "createdAtTxHash": "0x852756f7e5f2d3ed96e411bf4efccce0f60c3606e9921caa8969d0662e848eb0",
+          "currencyAmount": "0",
+          "currencyAssetId": null,
+          "tokenId": "0x00010000000000070000000000000001",
+          "tokenAmount": "94428576164",
+          "centrifugeId": "1",
+          "poolId": "281474976710663"
+        },
+        {
+          "account": "0xccf2daba8bb04a232a2fda0d01010d4ef6c69b85",
+          "createdAt": "2026-12-05T17:15:23.000000+00:00",
+          "type": "DEPOSIT_CLAIMED",
+          "createdAtTxHash": "0x852756f7e5f2d3ed96e411bf4efccce0f60c3606e9921caa8969d0662e848eb0",
+          "currencyAmount": "99999999999",
+          "currencyAssetId": "5192296858534827628530496329220097",
+          "tokenId": "0x00010000000000070000000000000001",
+          "tokenAmount": "94428576164",
+          "centrifugeId": "1",
+          "poolId": "281474976710663"
+        },
+        {
+          "account": "0xccf2daba8bb04a232a2fda0d01010d4ef6c69b85",
+          "createdAt": "2026-12-05T17:15:23.000000+00:00",
+          "type": "TRANSFER_IN",
+          "createdAtTxHash": "0x852756f7e5f2d3ed96e411bf4efccce0f60c3606e9921caa8969d0662e848eb0",
+          "currencyAmount": "0",
+          "currencyAssetId": null,
+          "tokenId": "0x00010000000000060000000000000001",
+          "tokenAmount": "88976165152",
+          "centrifugeId": "1",
+          "poolId": "281474976710662"
+        },
+        {
+          "account": "0xccf2daba8bb04a232a2fda0d01010d4ef6c69b85",
+          "createdAt": "2026-12-05T17:15:23.000000+00:00",
+          "type": "DEPOSIT_CLAIMED",
+          "createdAtTxHash": "0x852756f7e5f2d3ed96e411bf4efccce0f60c3606e9921caa8969d0662e848eb0",
+          "currencyAmount": "99999999999",
+          "currencyAssetId": "5192296858534827628530496329220097",
+          "tokenId": "0x00010000000000060000000000000001",
+          "tokenAmount": "88976165152",
+          "centrifugeId": "1",
+          "poolId": "281474976710662"
+        }
+      ],
+      "totalCount": 4,
+      "pageInfo": {
+        "hasNextPage": false
+      }
+    },
+    "h26644644": {
+      "nodes": [
+        {
+          "account": "0xdbf2b92e567a8e7bace01204edeb0e6809314467",
+          "createdAt": "2026-12-16T18:21:23.000000+00:00",
+          "type": "DEPOSIT_CLAIMED",
+          "createdAtTxHash": "0xf3e8947f52726739412e59dbec39835b8969b860b56cdabbad97aef4aff70d25",
+          "currencyAmount": "100000000000",
+          "currencyAssetId": "5192296858534827628530496329220097",
+          "tokenId": "0x00010000000000150000000000000001",
+          "tokenAmount": "101769883478721272573788",
+          "centrifugeId": "1",
+          "poolId": "281474976710677"
+        }
+      ],
+      "totalCount": 1,
+      "pageInfo": {
+        "hasNextPage": false
+      }
+    }
+  }
+}

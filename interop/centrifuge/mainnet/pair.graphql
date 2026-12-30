@@ -1,0 +1,9 @@
+query Sample {
+  h26565405: investorTransactions(first: 100, offset: 0,
+    filter: {account: {equalTo: "0xccf2daba8bb04a232a2fda0d01010d4ef6c69b85"}, createdAt: {greaterThan: "2026-12-05T17:15:22Z", lessThan: "2026-12-05T17:15:24Z"}},
+    orderBy: [CREATED_AT_DESC]) {
+    nodes { account createdAt type createdAtTxHash currencyAmount currencyAssetId tokenId tokenAmount centrifugeId poolId }
+    totalCount
+    pageInfo { hasNextPage }
+  }
+}
