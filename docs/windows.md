@@ -1,6 +1,6 @@
 # Compare a closed vault interval
 
-The question for this experimental command is narrow. Does a local table still contain exactly the selected [ERC-4626](https://eips.ethereum.org/EIPS/eip-4626) Deposit and Withdraw occurrences, on the recorded branch, at the precision the table actually preserves?
+Does a local table still contain exactly the selected [ERC-4626](https://eips.ethereum.org/EIPS/eip-4626) Deposit and Withdraw occurrences, on the recorded branch, at the precision the table actually preserves?
 
 Choose a single chain, vault and inclusive range. Run the checker locally with Node 22.13 or later. No dependencies, network or database credentials are needed.
 
@@ -10,6 +10,8 @@ node bin/epochweft-window.mjs --summary reference.json export.json
 ```
 
 Use the paths of your local JSON documents. Omit `--summary` only in a trusted workspace. The full report can contain amounts, addresses and row keys. The summary includes counts and reason codes, which may still be commercially sensitive. Nothing is uploaded.
+
+The [JSON Schema](window.schema.json) describes the reference, event export and grouped export. The comparator checks numeric bounds, continuity and relationships between fields. For tabular input, see [PostgreSQL, DuckDB and ClickHouse](../interop/sql/README.md). Use `--sql` with the NDJSON export instead of the usual snapshot JSON.
 
 ## Prepare two separate inputs
 

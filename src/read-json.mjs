@@ -31,7 +31,7 @@ function rejectDuplicateKeys(text) {
   }
 }
 
-export async function readDocument(file) {
+async function read(file, lines) {
   const handle = await open(file, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0))
   try {
     const stat = await handle.stat()
@@ -47,7 +47,11 @@ export async function readDocument(file) {
     let text, value
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, count))
-      value = JSON.parse(text)
+      if (lines) {
+        const records = text.replace(/\r?\n$/, '').split(/\r?\n/)
+        if (records.length > 20481) throw Error('too many lines')
+        value = records.map((line) => JSON.parse(line))
+      } else value = JSON.parse(text)
     } catch {
       throw new InputError('expected UTF-8 JSON')
     }
@@ -58,6 +62,9 @@ export async function readDocument(file) {
     await handle.close()
   }
 }
+
+export const readDocument = (file) => read(file, false)
+export const readJsonLines = (file) => read(file, true)
 
 export async function load(file) {
   return (await readDocument(file)).value
