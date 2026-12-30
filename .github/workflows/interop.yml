@@ -21,6 +21,17 @@ jobs:
         run: |
           node interop/centrifuge/mainnet/check.mjs
           node bin/epochweft-window.mjs --summary examples/window/reference.json examples/window/ponder.json
+      - name: Exercise the public event-only action
+        id: example
+        uses: ./
+        with:
+          reference: examples/window/reference.json
+          snapshot: examples/window/ponder.json
+          reference-sha256: fa495ad4ae337187132586177d7388d1d2fb9c137683035ff1e7d1273c8bb263
+      - name: Check the action verdict
+        env:
+          RESULT: ${{ steps.example.outputs.verdict }}
+        run: test "$RESULT" = match
       - name: Read-only PostgreSQL query in a disposable container
         run: python interop/sql/exercise.py postgres
       - name: Install isolated SQL test dependencies

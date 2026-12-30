@@ -1,0 +1,52 @@
+name: EpochWeft vault window
+description: Compare a stored vault export to a separate event reference and fail on gaps or differences
+inputs:
+  reference:
+    description: Path to the reference JSON in the runner workspace
+    required: true
+  snapshot:
+    description: Path to the stored event export in the runner workspace
+    required: true
+  format:
+    description: Use json for a window document or ndjson for the SQL projection
+    required: false
+    default: json
+  reference-sha256:
+    description: Optional lower-case SHA-256 of the complete reference file, obtained separately
+    required: false
+    default: ''
+outputs:
+  verdict:
+    description: Event comparison outcome (match, mismatch, insufficient or invalid)
+    value: ${{ steps.compare.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      env:
+        EW_REFERENCE: ${{ inputs.reference }}
+        EW_SNAPSHOT: ${{ inputs.snapshot }}
+        EW_FORMAT: ${{ inputs.format }}
+        EW_DIGEST: ${{ inputs.reference-sha256 }}
+      run: |
+        set -eu
+        args=(--summary)
+        case "$EW_FORMAT" in
+          json) ;;
+          ndjson) args+=(--sql) ;;
+          *) echo 'verdict=invalid' >> "$GITHUB_OUTPUT"; exit 64 ;;
+        esac
+        if [[ -n "$EW_DIGEST" ]]; then
+          args+=(--reference-sha256 "$EW_DIGEST")
+        fi
+        status=0
+        node "$GITHUB_ACTION_PATH/bin/epochweft-window.mjs" "${args[@]}" "$EW_REFERENCE" "$EW_SNAPSHOT" || status=$?
+        case "$status" in
+          0) verdict=match ;;
+          1) verdict=mismatch ;;
+          2) verdict=insufficient ;;
+          *) verdict=invalid ;;
+        esac
+        printf 'verdict=%s\n' "$verdict" >> "$GITHUB_OUTPUT"
+        exit "$status"

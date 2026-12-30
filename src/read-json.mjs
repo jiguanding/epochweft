@@ -48,7 +48,7 @@ async function read(file, lines) {
     try {
       text = new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, count))
       if (lines) {
-        const records = text.replace(/\r?\n$/, '').split(/\r?\n/)
+        const records = text.replace(/\r?\n$/, '').split(/\r?\n/, 20482)
         if (records.length > 20481) throw Error('too many lines')
         value = records.map((line) => JSON.parse(line))
       } else value = JSON.parse(text)
