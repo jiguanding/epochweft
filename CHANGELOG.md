@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- [Compare three keys for the same six claim inclusions](interop/hyperindex/README.md#which-keys-preserve-both-claims). The offline test runs the HyperIndex handler against recorded receipts and checks the rows retained by each key.
 - [Check all 64 subsets](interop/hyperindex/README.md#all-64-subsets) of the two recorded claim tables. The report now counts seven stale tables that pass a replacement-only check. See the [proposed upstream regression test](https://github.com/enviodev/hyperindex/pull/2046).
 - [Replay a one-block replacement with HyperIndex](interop/hyperindex/README.md) and compare both full claim tables. A six-row control demonstrates why a query limited to the replacement block can miss stale rows.
 

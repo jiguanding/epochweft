@@ -122,6 +122,8 @@ A replacement block changes the order of the first two equal claims. The third c
 
 A stricter [second replay](interop/ponder/README.md#same-transaction-different-block) keeps the transaction hash, all 12 log payloads and positions, and the final state root identical. Reusing all three old rows passes the amount and request checks. The block hash is the only conflicting field in the normalized credits.
 
+[Which keys preserve both claims?](interop/hyperindex/README.md#which-keys-preserve-both-claims) Request `474872` occurs twice in one transaction. The [independent in-memory check](https://github.com/enviodev/hyperindex/discussions/2045#discussioncomment-20974261) shows why a request ID loses a claim and why a transaction hash with a log index can hide a missed rollback.
+
 [HyperIndex and Ponder](interop/hyperindex/README.md#all-64-subsets) produced the same complete snapshots for the second replay. Of the 64 ways to keep or drop each of the six rows, eight pass a query restricted to the replacement block. Only one passes the full-table comparison. Run `node --test test/hyperindex.test.mjs` to reproduce the difference offline.
 
 ## Where the evidence stops

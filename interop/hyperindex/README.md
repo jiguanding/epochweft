@@ -10,6 +10,20 @@ We ran HyperIndex 3.22.0 with Node.js 24.19.0 and PostgreSQL 17.12 in three fres
 | [Replacement plus its child](observations/after.json) | 3 | `0x8829e25c` |
 | Deliberate union of both snapshots | 6 | Both |
 
+## Which keys preserve both claims?
+
+[Nazeeh Abdul-Hadi independently ran the handler with an in-memory Claim.set](https://github.com/enviodev/hyperindex/discussions/2045#discussioncomment-20974261). In each recorded block, request `474872` occurs at log indices 3 and 11. Index 7 belongs to request `474871`. The transaction hash and all three indices repeat in the replacement block.
+
+The [offline test](../../test/hyperindex.test.mjs) decodes the two [recorded receipts](../ponder/inclusion-capture.json) and feeds the claims to the [same callback](src/store-claim.mjs) registered with HyperIndex. It deliberately keeps the original rows while adding the replacement rows. Each map overwrites an existing row when the key repeats.
+
+| Key | After the first block | After adding the sibling without rollback |
+| --- | ---: | ---: |
+| Request ID | 2 | 2 |
+| Transaction hash and log index | 3 | 3 |
+| Chain ID, block hash and log index | 3 | 6 |
+
+The first key loses a real claim in one block. The second overwrites every original row on replay, so a missed deletion can go unnoticed. The third preserves all six inclusions for inspection. **A successful rollback leaves only the three replacement rows.** The in-memory experiment checks identity. The separate PostgreSQL run above checks the rollback.
+
 ## All 64 subsets
 
 [Nazeeh Abdul-Hadi reported](https://github.com/enviodev/hyperindex/discussions/2045#discussioncomment-20973117) that the three original offline tests passed and counted the outcomes for all 64 subsets. The [local check](check.mjs) now repeats that enumeration in both the offline suite and the indexer replay. It uses the three original rows and the three replacement rows exactly once each, including the empty and complete selections.
@@ -50,7 +64,7 @@ The [runner](replay.mjs) starts a disposable PostgreSQL container bound to loopb
 
 ## Regression case
 
-1. At height 2, record the full sorted table. The [handler](src/handlers/Claim.mjs) keys each claim by `(chainId, blockHash, logIndex)`. It reads only event data.
+1. At height 2, record the full sorted table. The [handler](src/store-claim.mjs) keys each claim by `(chainId, blockHash, logIndex)`. It reads only event data.
 2. Replace that block with a sibling containing the same signed transaction at the same log positions. Publish its child. All three rows at indices 3, 7 and 11 retain every field except `id` and `blockHash`. The [changed-order case](../ponder/README.md) uses a different transaction.
 3. Check that the three original keys were deleted and that the entire table equals the replacement snapshot. A transaction-based key could overwrite the old rows and hide a missed deletion.
 4. As a negative control, concatenate both snapshots in memory. Filtering by replacement hash finds three correct rows even though six exist. The [comparator](check.mjs) rejects the union and each single stale substitution.
