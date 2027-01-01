@@ -10,6 +10,25 @@ We ran HyperIndex 3.22.0 with Node.js 24.19.0 and PostgreSQL 17.12 in three fres
 | [Replacement plus its child](observations/after.json) | 3 | `0x8829e25c` |
 | Deliberate union of both snapshots | 6 | Both |
 
+## All 64 subsets
+
+[Nazeeh Abdul-Hadi reported](https://github.com/enviodev/hyperindex/discussions/2045#discussioncomment-20973117) that the three original offline tests passed and counted the outcomes for all 64 subsets. The [local check](check.mjs) now repeats that enumeration in both the offline suite and the indexer replay. It uses the three original rows and the three replacement rows exactly once each, including the empty and complete selections.
+
+| Rows retained | Subsets | Pass after filtering by replacement hash | Pass full comparison |
+| --- | ---: | ---: | ---: |
+| At least one replacement missing | 56 | 0 | 0 |
+| All replacements, no old rows | 1 | 1 | 1 |
+| All replacements, one old row | 3 | 3 | 0 |
+| All replacements, two old rows | 3 | 3 | 0 |
+| All replacements, three old rows | 1 | 1 | 0 |
+| **Total** | **64** | **8** | **1** |
+
+With all three replacements present, each old row can independently stay or go. The filtered query sees the same three rows in all eight cases. The [report](observations/result.json) counts the seven incorrect tables it would accept under `control.subsets.staleTablesAcceptedByFilter`. These are constructed inputs. The actual replay retained zero old rows.
+
+## Upstream scenario
+
+[HyperIndex PR #2046](https://github.com/enviodev/hyperindex/pull/2046) proposes a standalone test in HyperIndex’s own scenario framework. It replaces block 300 above a valid block 299 and compares the entire entity table before and after re-inclusion. The scenario passed locally with PostgreSQL, ClickHouse and both together using the [base revision’s CI addon](https://github.com/enviodev/hyperindex/actions/runs/52778518191). The PR tracks upstream review. The recorded Anvil replay below is a separate test using PostgreSQL.
+
 ## Run the checks
 
 From the repository root, compare both committed exports with the [Ponder observations](../ponder/observations) using Node.js 22.13 or later. This offline test runs in the normal Node test suite.

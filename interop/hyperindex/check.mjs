@@ -11,9 +11,38 @@ export function expected(phase) {
     readFileSync(new URL('../ponder/observations/' + phase + '.json', import.meta.url)),
   ).sort(compare)
 }
-export function matches(rows, phase) {
-  return isDeepStrictEqual([...rows].sort(compare), expected(phase))
+function sameTable(rows, reference) {
+  return isDeepStrictEqual([...rows].sort(compare), reference)
 }
+
+export function matches(rows, phase) {
+  return sameTable(rows, expected(phase))
+}
+
+// Only the six distinct rows of this fixture. Each bit selects one row.
+function checkSubsets(combined, replacement) {
+  assert.equal(combined.length, 6)
+  const reference = expected('after')
+  const tested = 2 ** combined.length
+  let filteredPasses = 0
+  let fullPasses = 0
+  let staleTablesAcceptedByFilter = 0
+  for (let mask = 0; mask < tested; mask++) {
+    const rows = combined.filter((_, index) => mask & (1 << index))
+    const current = rows.filter(row => row.blockHash === replacement)
+    const filtered = sameTable(current, reference)
+    const full = sameTable(rows, reference)
+
+    // Both snapshots have already been verified against the independent exports.
+    assert.equal(filtered, current.length === 3, `filtered subset ${mask}`)
+    assert.equal(full, current.length === 3 && rows.length === 3, `full subset ${mask}`)
+    if (filtered) filteredPasses++
+    if (full) fullPasses++
+    if (filtered && !full) staleTablesAcceptedByFilter++
+  }
+  return { tested, filteredPasses, fullPasses, staleTablesAcceptedByFilter }
+}
+
 export function verify(before, after) {
   for (const [rows, phase] of [
     [before, 'before'],
@@ -59,6 +88,7 @@ export function verify(before, after) {
     oldHash,
     replacement,
     control: {
+      subsets: checkSubsets(combined, replacement),
       combinedRows: combined.length,
       filteredMatches: filtered.length,
       wholeTableRejected: true,
