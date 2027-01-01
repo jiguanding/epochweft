@@ -26,6 +26,17 @@ test('a replacement-only query hides all three stale claims', () => {
   assert(!matches(mixed, 'after'))
 })
 
+test('only the complete replacement snapshot passes out of all 64 subsets', () => {
+  // Permute the two snapshots independently.
+  const result = verify([before[2], before[0], before[1]], [after[1], after[2], after[0]])
+  assert.deepEqual(result.control.subsets, {
+    tested: 64,
+    filteredPasses: 8,
+    fullPasses: 1,
+    staleTablesAcceptedByFilter: 7,
+  })
+})
+
 test('one stale row, a duplicate or a changed field fails even at the expected count', () => {
   for (let i = 0; i < after.length; i++) {
     for (const replacement of [before[i], after[(i+1)%after.length], {...after[i], shares:'1'}]) {
