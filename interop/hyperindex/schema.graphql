@@ -1,0 +1,13 @@
+type Claim {
+  id: ID!
+  chainId: Int!
+  blockHash: String!
+  transactionHash: String!
+  logIndex: Int!
+  vault: String!
+  controller: String!
+  receiver: String!
+  requestId: String!
+  assets: String!
+  shares: String!
+}

@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- [Replay a one-block replacement with HyperIndex](interop/hyperindex/README.md) and compare both full claim tables. A six-row control demonstrates why a query limited to the replacement block can miss stale rows.
+
 ## 0.4.0
 
 ### Compare a complete event interval

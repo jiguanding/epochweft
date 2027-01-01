@@ -1,0 +1,33 @@
+{
+  "indexer": "envio dev",
+  "version": "3.22.0",
+  "node": "v24.19.0",
+  "postgres": "17.12",
+  "rollback": {
+    "from": 2,
+    "to": 1,
+    "deleted": [
+      "31337/0xc0194f823a282b56b581d67631a47485662c1196b81d388c483f4ea18997d434/3",
+      "31337/0xc0194f823a282b56b581d67631a47485662c1196b81d388c483f4ea18997d434/7",
+      "31337/0xc0194f823a282b56b581d67631a47485662c1196b81d388c483f4ea18997d434/11"
+    ]
+  },
+  "source": "recorded Anvil RPC",
+  "before": 3,
+  "after": 3,
+  "stale": 0,
+  "logIndices": [
+    3,
+    7,
+    11
+  ],
+  "transaction": "0x176b3470b8da5ef3a75c8dfe02d3ecc702f851ccff8708f2b213b04d3ca250b7",
+  "oldHash": "0xc0194f823a282b56b581d67631a47485662c1196b81d388c483f4ea18997d434",
+  "replacement": "0x8829e25cccb411613ef1ff11c43d4ef8d3c44b4f522b24cafa47af6a5543a80c",
+  "control": {
+    "combinedRows": 6,
+    "filteredMatches": 3,
+    "wholeTableRejected": true,
+    "staleSubstitutionsRejected": 3
+  }
+}
