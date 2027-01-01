@@ -21,7 +21,7 @@ The first compares four activity rows with the recorded share movements. The sec
 | --- | --- | --- |
 | Did the export retain every selected vault flow? | [Closed interval](docs/windows.md) · [PostgreSQL, DuckDB, ClickHouse](interop/sql/README.md) | Agreement with a supplied reference, at event or owner-total level |
 | Which request funded this payment? | [Single claim transaction](docs/usage.md) | Requires identifying evidence at the request level |
-| Did a stale inclusion survive a reorg? | [Active table](docs/active-tables.md) · [Offline replay kit](docs/replay-kit.md) | Stored block identity and the selected snapshots |
+| Did a stale inclusion survive a reorg? | [Active table](docs/active-tables.md) · [Offline replay kit](docs/replay-kit.md) · [HyperIndex rollback](interop/hyperindex/README.md) | Stored block identity and the selected snapshots |
 | Can the activity history explain account holdings? | [Centrifuge example](interop/centrifuge/mainnet/README.md) · [rotki experiment](interop/rotki/README.md) | Selected events and account balances under an explicit event mapping |
 
 ## Can two equal claims be swapped?

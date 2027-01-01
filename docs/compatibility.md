@@ -1,6 +1,6 @@
 # Tested inputs and limitations
 
-These are local observations through EpochWeft 0.4.0. A version identifies the software used to produce or read an example. It does not establish support for other revisions, production use or review by that project's maintainers.
+These are local observations from this checkout. A version identifies the software used to produce or read an example. It does not establish support for other revisions, production use or review by that project's maintainers.
 
 ## Closed intervals and position history
 
@@ -26,6 +26,7 @@ These are local observations through EpochWeft 0.4.0. A version identifies the s
 | --- | --- | --- |
 | [Node.js 22.13 and 24](replay-kit.md) | Offline receipt, state, export and delivery comparison. The checker uses built-in modules. | No automatic discovery of missing history or authenticated chain state. |
 | [Ponder 0.18.10](../interop/ponder/README.md) | A local indexer and in-memory PGlite database ingest competing blocks from a loopback replay or a local Anvil process. | No inference about a hosted production database or finality beyond this one-block replacement. |
+| [HyperIndex 3.22.0](../interop/hyperindex/README.md) | One running indexer processes two sibling blocks served by a local recording. Both complete PostgreSQL tables match the corresponding Ponder snapshots. | One same-transaction replacement, no live provider or HyperSync. |
 | [Web3j ABI 6.2.0](../interop/web3j/README.md) | A Java decoder runs separately over all three event layouts and both pairs of branch receipts. | No indexer storage or rollback. The Java reader exports a projection. The Node checker evaluates the claim window. |
 | [Naryo at 4508787](../interop/naryo/README.md) | The original Java event model and confirmation trigger run with controlled receipt lookup, block ticks and a recording dispatcher. | No live Naryo process, broker, production scheduling or subscriber persistence. The Ponder export supplies the credit payload. |
 

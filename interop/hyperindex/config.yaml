@@ -1,0 +1,15 @@
+name: EpochWeft
+rollback_on_reorg: true
+field_selection:
+  transaction_fields: [hash]
+chains:
+  - id: 31337
+    rpc: ${ENVIO_RPC_URL}
+    max_reorg_depth: 10
+    block_lag: 0
+    start_block: 1
+    contracts:
+      - name: Vault
+        address: '0xd16d567549a2a2a2005aeacf7fb193851603dd70'
+        events:
+          - event: 'AsyncDepositSharesClaimed(address indexed controller, address indexed receiver, uint256 indexed epochId, uint256 assets, uint256 shares)'
